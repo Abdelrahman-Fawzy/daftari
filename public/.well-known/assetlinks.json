@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.daftari.twa",
+        "sha256_cert_fingerprints": ["03:39:30:72:10:35:E6:02:BF:91:8A:2C:12:59:50:60:DC:BB:17:E0:E3:2C:85:65:4A:03:59:4B:6F:AB:A6:F1"]
+      }
+    }]

@@ -1,0 +1,47 @@
+<div appFeminineText style="display:contents">
+  <header appAppBar></header>
+
+  <main id="main" [attr.data-v]="nav.view()" appCardLayout appPickerInputs appTapFeedback>
+    @if (nav.view() !== 'home' && !showOnboarding()) {
+      <app-page-header />
+    }
+    @if (showOnboarding()) {
+      <app-onboarding />
+    } @else {
+      <router-outlet />
+    }
+    @if (!showOnboarding()) {
+      <app-section-clear />
+    }
+    <p class="note" id="ynote">{{ sync.note() }}</p>
+    @if (nav.view() === 'stats' && tabs.is('settings')) {
+      <app-reset-box />
+    }
+  </main>
+  <app-picker />
+
+  <div class="toast" id="toast" [class.show]="!!toast.current()">
+    <span id="tmsg">{{ toast.current()?.text }}</span>
+    <button id="tundo" [style.display]="toast.current()?.undo ? '' : 'none'" (click)="toast.runUndo()">تراجع</button>
+  </div>
+
+  <div id="btabs" role="navigation" aria-label="الأقسام">
+    @for (v of nav.bottomMain(); track v) {
+      <a [routerLink]="'/' + v" routerLinkActive="on"><svg [appIcon]="v"></svg><span>{{ names[v] }}</span></a>
+    }
+    <button type="button" id="bmoreB" [hidden]="!nav.bottomMore().length" [class.on]="inBottomMore()"
+            [attr.aria-expanded]="bottomMoreOpen()" aria-controls="bmore"
+            (click)="$event.stopPropagation(); bottomMoreOpen.set(!bottomMoreOpen())">
+      @if (inBottomMore()) {
+        <svg [appIcon]="nav.view()"></svg><span>{{ names[nav.view()] }}</span>
+      } @else {
+        <svg appIcon="more"></svg><span>المزيد</span>
+      }
+    </button>
+  </div>
+  <div id="bmore" [hidden]="!bottomMoreOpen()">
+    @for (v of nav.bottomMore(); track v) {
+      <a [routerLink]="'/' + v" routerLinkActive="on"><svg [appIcon]="v"></svg><span>{{ names[v] }}</span></a>
+    }
+  </div>
+</div>

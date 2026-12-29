@@ -1,0 +1,13 @@
+/* ---- pieces ---- */
+function rmFastBox(R,k){const f=rd(k).f,n=rmDN(R,k);
+  return `<div class="rmfast"><b>${n?'صيام يوم '+ar(n)+' رمضان':'صيام اليوم ده'}</b><div class="seg" role="group" aria-label="الصيام"><button data-a="rmf" data-k="${k}" data-v="y" aria-pressed="${f==='y'}" class="${f==='y'?'on':''}">صايم</button><button data-a="rmf" data-k="${k}" data-v="x" aria-pressed="${f==='x'}" class="${f==='x'?'on':''}">فاطر بعذر</button></div>${f==='x'?'<small class="note">اتحسب يوم قضاء عليك بعد رمضان.</small>':''}</div>`}
+function rmCDBox(){const c=rmCD();return `<div class="rmcd" data-rmcd><small class="rmcl">${c.lab}</small><b class="rmct">${c.txt}</b><small class="rmca">الساعة ${c.at}</small></div>${c.iftarNow?`<p class="rmdua"><small>دعاء الفطر</small>${RMH.iftar[0]}</p>`:''}`}
+function rmKh(R,k){const g=rmG(R),kh=g.kh||1,tot=604*kh,ds=rmDays(R),dn=rmDN(R,k)||1,before=ds.slice(0,dn-1).reduce((s,x)=>s+(rd(x).pg||0),0),today=rd(k).pg||0,left=Math.max(0,tot-before),daysLeft=R.len-dn+1,tgt=Math.ceil(left/daysLeft),per=Math.ceil(tgt/5),done=before+today,wp=rd(k).wp||{};
+  const pos=done%604||(done?604:0),khN=Math.min(kh,Math.floor(Math.max(0,done-1)/604)+1);
+  return {kh,tot,tgt,per,today,done,pos,khN,wp,pct:pc(done,tot)}}
+function rmKhBox(R,k,full){const K=rmKh(R,k),PRN=[['f','الفجر'],['z','الظهر'],['a','العصر'],['m','المغرب'],['i','العشاء']];
+  return `<div class="rmkh"><div class="rmkhh"><b>ورد اليوم: ${rmPl(K.tgt,RW.page)}</b><span>${ar(K.today)} / ${ar(K.tgt)}</span></div><div class="bar"><span style="width:${Math.min(100,pc(K.today,K.tgt))}%;background:var(--acc)"></span></div>
+   <p class="note" style="margin:6px 0">يعني حوالي ${rmPl(K.per,RW.page)} بعد كل صلاة:</p>
+   <div class="rmwp">${PRN.map(([p,n])=>`<button class="chip ${K.wp[p]?'on':''}" data-a="rmwp" data-k="${k}" data-p="${p}" data-n="${K.per}" aria-pressed="${!!K.wp[p]}">${K.wp[p]?'✓ ':''}بعد ${n}</button>`).join('')}</div>
+   <label class="fld" style="margin-top:8px"><span>أو اكتب قريت كام صفحة النهارده</span><input class="jinp" type="text" inputmode="numeric" data-rmi="pg" data-k="${k}" value="${K.today||''}" placeholder="عدد الصفحات"></label>
+   ${full?`<p class="rmpos">الختمة ${ar(K.khN)} من ${ar(K.kh)}${K.done?` · وصلت لصفحة ${ar(K.pos)}${typeof qrPN==='function'&&K.pos?' ('+esc(qrPN(K.pos))+')':''}`:''} · قريت ${ar(K.done)} من ${ar(K.tot)} صفحة (${ar(K.pct)}٪)</p><div class="bar"><span style="width:${K.pct}%"></span></div>`:''}</div>`}
