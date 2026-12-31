@@ -7,7 +7,7 @@ import { addDays, fromDayKey, toDayKey } from '../../../core/utils/date.utils';
 import { arNum } from '../../../core/utils/number.utils';
 import { MUSHAF_PAGES as QN, LINES_PER_PAGE as QL } from '../../../shared/data/quran.data';
 import {
-  daysText, divideKhatma, juzOf, juzRange, memorizationOrder, pageSurahNames, pagesText, rangeJuzName,
+  daysText, divideKhatma, juzOf, juzRange, memorizationOrder, pageList, pageSurahNames, pagesText, rangeJuzName,
   rangeText, splitName,
 } from './mushaf';
 import { GroupId, KhatmaProgress, KhatmaRound, MemoryIndex, PageRecord, QuranConfig, QuranDay, QuranStatus } from './quran.models';
@@ -238,6 +238,7 @@ export function newMemorizationPlan(C: MemoryIndex, c: QuranConfig, st: QuranSta
 
 /** The last pages memorized («القريب»), topped up with neighbours of the current position (old qrNear) */
 export function nearPages(C: MemoryIndex, c: QuranConfig, k: string): number[] {
+  if (c.mode === 'khatim') return []; // nothing is new for those who finished
   const L = C.mem
     .filter((p) => C.P[p].m && C.P[p].m! < k)
     .sort((a, b) => (C.P[b].m! < C.P[a].m! ? -1 : C.P[b].m! > C.P[a].m! ? 1 : b - a))
@@ -273,13 +274,21 @@ export function farPages(C: MemoryIndex, c: QuranConfig, k: string, fpp: number)
   return { pages, L, wrap: i + n >= L.length };
 }
 
+/** Pages offered by the smart review on a day with nothing due. */
+const EARLY_PAGES = 10;
+
 /** Smart review: pages whose due day came, oldest first, up to the cap (old qrSrs) */
 export function smartDuePages(C: MemoryIndex, c: QuranConfig, k: string) {
   const nr = new Set(nearPages(C, c, k));
   const due = C.mem
     .filter((p) => !nr.has(p) && (C.P[p].due || k) <= k)
     .sort((a, b) => ((C.P[a].due || '') < (C.P[b].due || '') ? -1 : (C.P[a].due || '') > (C.P[b].due || '') ? 1 : a - b));
-  return { pages: due.slice(0, c.cap), more: Math.max(0, due.length - c.cap) };
+  if (!due.length && c.mode === 'khatim' && !C.mem.some((p) => C.P[p].l === k)) {
+    // Those who finished always have a wird: the pages whose day comes first.
+    const early = [...C.mem].sort((a, b) => (C.P[a].due! < C.P[b].due! ? -1 : C.P[a].due! > C.P[b].due! ? 1 : a - b));
+    return { pages: early.slice(0, Math.min(c.cap, EARLY_PAGES)).sort((a, b) => a - b), more: 0, early: true };
+  }
+  return { pages: due.slice(0, c.cap), more: Math.max(0, due.length - c.cap), early: false };
 }
 
 /** Weak pages that are due, not already in another group (old qrWeakDue) */
@@ -312,6 +321,9 @@ export const reviewKhatmaLength = (C: MemoryIndex, c: QuranConfig) =>
 
 /** "ختمة كل ٧ أيام · …" (old qrKDesc) */
 export function reviewKhatmaText(C: MemoryIndex, c: QuranConfig): string {
+  if (c.sys === 'srs') return `المراجعة الذكية · لحد ${pagesText(c.cap)} في اليوم`;
+  if (c.kt === 'ends') return `ختمة كل ${daysText(c.kd)} · من أول المصحف وآخره`;
+  if (c.kt === 'fix') return `ختمة كل ${daysText(c.kd)} · وتثبيت جزء كل ${daysText(c.kf)}`;
   return c.kt === 'slide'
     ? `${arNum(c.kw)} أجزاء في اليوم بالتكرار · الختمة في ${daysText(reviewKhatmaLength(C, c))}`
     : `ختمة كل ${daysText(c.kd)} · ${splitName(c.kd, c.km)}`;
@@ -339,6 +351,14 @@ export function reviewKhatmaDay(C: MemoryIndex, c: QuranConfig, i: number, K?: K
     if (W > 1 && ((K && K.n) || i >= W - 1)) note = `${w} ${nm(ids[W - 1])} داخل جديد، و${w} ${nm(ids[0])} آخر مرة ليه في الختمة دي`;
     return { pages: ids.flatMap((x) => U[x]), txt, note, sub: `${arNum(i + 1)} من ${arNum(N)} · التكرار: ${arNum(W)} ${W <= 10 ? 'أجزاء' : 'جزء'} في اليوم` };
   }
+  if (c.kt === 'ends') {
+    // Part i from the start and part i from the end, until they meet in the middle.
+    const parts = 2 * N, D = full ? divideKhatma(parts, 'auto') : null, L = C.mem;
+    const part = (x: number) => (D ? pageList(...D[x]) : L.slice(Math.round((x * L.length) / parts), Math.round(((x + 1) * L.length) / parts)));
+    const A = part(i), B = part(parts - 1 - i);
+    const txt = [A.length ? 'أول المصحف: ' + rangeText(A) : '', B.length ? 'آخره: ' + rangeText(B) : ''].filter(Boolean).join('، و');
+    return { pages: [...A, ...B], txt, sub: `${arNum(i + 1)} من ${arNum(N)} · من أول المصحف وآخره` };
+  }
   const ii = c.kr ? N - 1 - i : i;
   let a: number, b: number, pages: number[] = [];
   if (full) {
@@ -350,9 +370,20 @@ export function reviewKhatmaDay(C: MemoryIndex, c: QuranConfig, i: number, K?: K
     a = pages[0];
     b = pages[pages.length - 1];
   }
+  const txt = pages.length ? rangeText(pages) + ' · ' + rangeJuzName(a, b) : '';
+  if (c.kt === 'fix') {
+    // The juz goes on from khatma to khatma, so a short khatma still reaches all of them.
+    const U = reviewUnits(C, c), day = (K?.n || 0) * N + i, u = Math.floor(day / c.kf) % U.length;
+    const name = full ? `الجزء ${arNum(juzOf(U[u][0]))}` : `صفحات ${arNum(U[u][0])}–${arNum(U[u][U[u].length - 1])}`, own = new Set(pages);
+    return {
+      pages: [...pages, ...U[u].filter((p) => !own.has(p))], txt: `${txt}، ومعاه تثبيت ${name}`,
+      note: `${name} بيتكرر معاك ${daysText(c.kf)}، والنهارده اليوم رقم ${arNum((day % c.kf) + 1)}`,
+      sub: `${arNum(i + 1)} من ${arNum(N)} · ختمة وجزء تثبيت`,
+    };
+  }
   return {
     pages,
-    txt: pages.length ? rangeText(pages) + ' · ' + rangeJuzName(a, b) : '',
+    txt,
     sub: `${arNum(i + 1)} من ${arNum(N)} · ${full ? splitName(N, c.km) : 'محفوظك مقسوم بالتساوي'}`,
   };
 }
@@ -405,7 +436,7 @@ export function reviewGroups(C: MemoryIndex, c: QuranConfig, st: QuranStatus, q:
   if (c.sys === 'srs') {
     const S = smartDuePages(C, c, k);
     if (S.pages.length || done.s) {
-      G.push({ id: 's', t: 'المراجعة الذكية', sub: S.more ? `فيه ${pagesText(S.more)} متأخرة كمان` : 'الصفحات اللي جه ميعادها', pages: done.s || S.pages, done: !!done.s });
+      G.push({ id: 's', t: 'المراجعة الذكية', sub: S.early ? 'مفيش صفحات ميعادها النهارده، ودي أقرب صفحات' : S.more ? `فيه ${pagesText(S.more)} متأخرة كمان` : 'الصفحات اللي جه ميعادها', pages: done.s || S.pages, done: !!done.s });
     }
   }
   if (c.sys === 'khatm' && C.mem.length) {

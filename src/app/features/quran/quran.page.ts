@@ -43,7 +43,11 @@ import { QuranTodayCardComponent } from './ui/today/quran-today-card.component';
               <!-- old qrKhView -->
               @let K = khatim();
               <section class="card" style="grid-column:1/-1"><h2>مراجعتك <small>{{ K.desc }}</small></h2><div class="kpis">
+            @if (c.sys === 'srs') {
+              <div appQuranKpi label="ميعادها النهارده" [value]="ar(K.due)" unit=" صفحة" [sub]="K.due ? 'أقصى حد ' + ar(c.cap) + ' في اليوم' : 'مفيش متأخر'"></div>
+            } @else {
             <div appQuranKpi label="الختمة الحالية" [value]="K.ended ? '—' : ar(K.pos)" [unit]="K.ended ? '' : ' من ' + ar(K.N) + ' أوراد'" [sub]="K.ended ? 'مفيش ختمة شغالة' : K.planned ? 'هتبدأ ' + K.planned : K.behind ? 'متأخر ' + ar(K.behind) : 'ماشي في ميعادك'" [late]="!!K.behind"></div>
+            }
             <div appQuranKpi label="ختمات المراجعة" [value]="ar(K.done)" [sub]="K.last ? 'آخرها ' + K.last : 'لسه في أول ختمة'"></div>
             <div appQuranKpi label="محتاجة تثبيت" [value]="ar(weak())" unit=" صفحة" [sub]="weak() ? 'شوف القايمة تحت' : 'كله تمام'"></div>
             <div appQuranKpi label="راجعت" [value]="ar(K.reviewedDays)" unit=" يوم" sub="من آخر ٣٠ يوم"></div>
@@ -65,7 +69,9 @@ import { QuranTodayCardComponent } from './ui/today/quran-today-card.component';
           </div><div class="chips" style="margin-top:10px"><button class="btn ghost" (click)="openJuzEdit()">عدّل الأجزاء المحفوظة</button></div></section>
             }
             <section appQuranWeakPagesCard></section>
-            <section appQuranProgressCard></section>
+            @if (!isKhatim || c.sys === 'khatm' || c.tl) {
+              <section appQuranProgressCard></section>
+            }
             @if (!isKhatim && quran.prediction()) {
               <section appQuranPredictionCard></section>
             }
@@ -129,6 +135,7 @@ export class QuranPage {
     }
     return {
       N, ended: !!K.ended, planned: K.planned ? startLabel(K.s, todayKey()) : '', pos: K.pos, behind: K.behind, done: K.n + (st.fcn || 0), desc: reviewKhatmaText(C, c), reviewedDays,
+      due: C.mem.filter((p) => (C.P[p].due || '') <= todayKey()).length,
       last: K.h.length ? shortDate(fromDayKey(K.h[K.h.length - 1])) : '',
     };
   });

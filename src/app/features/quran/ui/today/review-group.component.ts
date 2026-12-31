@@ -18,7 +18,7 @@ import { QuranUiState } from '../quran-ui.state';
     <div class="qgh"><b>{{ g().t }}</b><small>{{ g().sub }}</small></div>
     <p class="qtx">{{ g().txt || rangeText(g().pages) }}@if (g().note) {<br><small class="note">{{ g().note }}</small>}</p>
     @if (split(); as S) {
-      <div class="qsp">@for (x of S; track $index) {<span><small>{{ x[0] }}</small>{{ ar(x[1]) }}{{ x[2] !== x[1] ? '–' + ar(x[2]) : '' }}</span>}</div>
+      <div class="qsp">@for (x of S; track $index) {<span><small>{{ x[0] }}</small>{{ x[1] }}</span>}</div>
     }
     @if (g().pages.length > 24) {
       <details class="qdt" [attr.data-qdt]="g().id" [open]="ui.openChipLists().has(g().id)" (toggle)="onToggle($event)">

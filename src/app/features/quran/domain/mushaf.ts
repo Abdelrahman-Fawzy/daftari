@@ -172,9 +172,25 @@ export function splitOverPrayers(a: number, b: number): Array<[string, number, n
 }
 
 /** A page list split over the five prayers (old qrSplitL) */
-export function splitListOverPrayers(L: number[]): Array<[string, number, number]> | null {
+export function splitListOverPrayers(L: number[]): Array<[string, string]> | null {
   if (L.length < 5) return null;
-  return PRAYER_NAMES.map((nm, i) => [nm, L[Math.round((i * L.length) / 5)], L[Math.round(((i + 1) * L.length) / 5) - 1]]);
+  return PRAYER_NAMES.map((nm, i) => {
+    const part = L.slice(Math.round((i * L.length) / 5), Math.round(((i + 1) * L.length) / 5));
+    const runs = pageRuns(part), all: Array<[number, number]> = [[part[0], part[part.length - 1]]];
+    // Two places in the mushaf are written apart; many small gaps are just "from – to".
+    return [nm, (runs.length <= 3 ? runs : all).map(([a, b]) => (a === b ? arNum(a) : arNum(a) + '–' + arNum(b))).join(' و')];
+  });
+}
+
+/** Neighbouring pages joined: [1, 2, 3, 9] -> [[1, 3], [9, 9]] */
+export function pageRuns(pages: number[]): Array<[number, number]> {
+  const runs: Array<[number, number]> = [];
+  for (const p of pages) {
+    const last = runs[runs.length - 1];
+    if (last && p === last[1] + 1) last[1] = p;
+    else runs.push([p, p]);
+  }
+  return runs;
 }
 
 /** Form fields pa/pb (pages) and sa/sb (surah indexes) -> sorted page list (old qrRangePages) */

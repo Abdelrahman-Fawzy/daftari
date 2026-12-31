@@ -34,6 +34,13 @@ export type ReviewSystem = 'tri' | 'srs' | 'cycle' | 'khatm';
 export type Direction = 'back' | 'fwd' | 'none';
 export type KhatmaSplit = 'auto' | 'sahaba' | 'juz' | 'pages';
 
+/**
+ * How the review khatma is read: div = split over days, slide = moving window of juz,
+ * ends = a part from the start and a part from the end each day, fix = split over days plus
+ * one juz repeated for some days.
+ */
+export type KhatmaType = 'div' | 'slide' | 'ends' | 'fix';
+
 export interface QuranConfig {
   since: string;
   mode: 'hifz' | 'khatim';
@@ -45,11 +52,13 @@ export interface QuranConfig {
   far: number;
   cap: number;
   cyc: number;
-  /** review khatma: days, split, type (div = days / slide = moving window), juz a day, reversed */
+  /** review khatma: days, split, type (see KhatmaType), juz a day, reversed */
   kd: number;
   km: KhatmaSplit;
-  kt: 'div' | 'slide';
+  kt: KhatmaType;
   kw: number;
+  /** kt 'fix': days the strengthening juz stays before the next one */
+  kf: number;
   kr: number;
   /** tilawa khatma on/off, days, split, linked habit id */
   tl: number;
@@ -177,7 +186,7 @@ export const SPLIT_NAMES: Record<KhatmaSplit, string> = {
 /** Defaults (old QDEF). */
 export const DEFAULT_CONFIG: Omit<QuranConfig, 'since' | 'mode'> = {
   dir: 'back', amt: 8, sys: 'tri', near: 7, far: 5, cap: 20, cyc: 7, kd: 7, km: 'auto',
-  tl: 1, td: 30, tm: 'auto', hab: '', wk: 5, kt: 'div', kw: 4, kr: 0, rt: 0,
+  tl: 1, td: 30, tm: 'auto', hab: '', wk: 5, kt: 'div', kw: 4, kf: 7, kr: 0, rt: 0,
 };
 
 /** Old qcfg(): the saved choices over the defaults, or null before setup. */

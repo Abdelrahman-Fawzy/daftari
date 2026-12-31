@@ -109,11 +109,11 @@ export class ReadingRepository {
     if (b) this.setPage(id, (b.cur || 0) + n, dayKey);
   }
 
-  /** Swap a waiting book with the one above (-1) or below (+1). */
-  moveWant(i: number, by: -1 | 1): void {
-    const list = [...this.want()], j = i + by;
-    if (!list[i] || !list[j]) return;
-    [list[i], list[j]] = [list[j], list[i]];
+  /** Moves a waiting book from one place in the list to another. */
+  moveWant(from: number, to: number): void {
+    const list = [...this.want()];
+    if (!list[from] || !list[to]) return;
+    list.splice(to, 0, ...list.splice(from, 1));
     this.storage.putMany(list.map((b, n) => ({ ...b, ord: n + 1 })).filter((b) => this.storage.get<Book>(b.k)?.ord !== b.ord).map((b) => [b.k, b]));
   }
 

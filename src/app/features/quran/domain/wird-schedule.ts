@@ -5,9 +5,9 @@
  */
 import { addDays, fromDayKey, toDayKey } from '../../../core/utils/date.utils';
 import { arNum } from '../../../core/utils/number.utils';
-import { daysBetween, daysText, divideKhatma, pageList, pagesText, rangeJuzName, rangeText } from './mushaf';
+import { daysBetween, daysText, divideKhatma, pageList, pageRuns, pagesText, rangeJuzName, rangeText } from './mushaf';
 import { GroupId, KhatmaRound, MemoryIndex, QuranConfig, QuranDay, QuranStatus } from './quran.models';
-import { KhatmaState, farList, farPages, khatmaState, nearPages, reviewKhatmaDay, reviewKhatmaLength } from './review-plan';
+import { KhatmaState, farList, farPages, khatmaState, nearPages, reviewKhatmaDay, reviewKhatmaLength, smartDuePages } from './review-plan';
 
 export type WirdKind = 'review' | 'tilawa';
 
@@ -103,13 +103,7 @@ export function reviewSchedule(C: MemoryIndex, c: QuranConfig, st: QuranStatus, 
 
 /** "١٠٦–١٢٥، ١٣٠": sorted pages, neighbours joined. */
 function listText(pages: number[]): string {
-  const runs: Array<[number, number]> = [];
-  for (const p of [...pages].sort((x, y) => x - y)) {
-    const last = runs[runs.length - 1];
-    if (last && p === last[1] + 1) last[1] = p;
-    else runs.push([p, p]);
-  }
-  return runs.map(([x, y]) => (x === y ? arNum(x) : arNum(x) + '–' + arNum(y))).join('، ');
+  return pageRuns([...pages].sort((x, y) => x - y)).map(([x, y]) => (x === y ? arNum(x) : arNum(x) + '–' + arNum(y))).join('، ');
 }
 
 /** «البعيد» or «دورة المراجعة» day by day, until every page had its turn. */
@@ -128,11 +122,12 @@ function cycleParts(C: MemoryIndex, c: QuranConfig, st: QuranStatus, q: QuranDay
 
 /** The smart review's pages on the days they fall due, no more than the cap a day. */
 function smartParts(C: MemoryIndex, c: QuranConfig, tk: string) {
-  const near = new Set(nearPages(C, c, tk));
+  const S = smartDuePages(C, c, tk), early = S.early ? S.pages : [];
+  const near = new Set([...nearPages(C, c, tk), ...early]);
   const due = C.mem.filter((p) => !near.has(p))
     .map((p) => ({ p, d: C.P[p].due ? Math.max(0, daysBetween(tk, C.P[p].due!)) : 0 }))
     .sort((a, b) => a.d - b.d || a.p - b.p);
-  const out: Array<{ after: number; pages: number[] }> = [];
+  const out: Array<{ after: number; pages: number[] }> = early.length ? [{ after: 0, pages: early }] : [];
   let i = 0;
   for (let day = 0; day < SMART_DAYS && i < due.length; day++) {
     const pages: number[] = [];

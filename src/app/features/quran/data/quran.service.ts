@@ -647,12 +647,17 @@ export class QuranService {
       td: n(v['tdx'], n(v['td'], 30, 1, 120), 1, 120),
       tm: (v['tm'] in SPLIT_NAMES ? v['tm'] : 'auto') as QuranConfig['tm'],
       hab: v['hab'] || '',
-      kt: v['kt'] === 'slide' ? 'slide' : 'div',
+      kt: (['slide', 'ends', 'fix'].includes(v['kt']) ? v['kt'] : 'div') as QuranConfig['kt'],
       kw: n(v['kw'], 4, 1, 10),
+      kf: n(v['kf'], 7, 1, 30),
       kr: v['kr'] === '1' ? 1 : 0,
       rt: n(v['rt'], 0, 0, 20),
     };
-    if (o.mode === 'khatim') { o.dir = 'none'; o.sys = 'khatm'; }
+    if (o.mode === 'khatim') {
+      o.dir = 'none';
+      o.sys = v['kt'] === 'srs' ? 'srs' : 'khatm';
+      if (o.sys === 'srs') o.cap = n(v['kcap'], 20, 1, 300);
+    }
     return o;
   }
 
@@ -675,8 +680,10 @@ export class QuranService {
       const clean = { ...(x || {}), pos: 0, dn: [], rest: [], pg: 0, pv: undefined };
       return K.wait ? clean : { ...clean, s: tk, go: 1 };
     };
+    // A strengthening juz beside the khatma does not change its days.
+    const split = (x: Partial<QuranConfig>) => (x.kt === 'fix' ? 'div' : x.kt);
     const kh = restart(st.kh, old.sys ? reviewKhatmaLength(this.index(), old as QuranConfig) : 1,
-      o.kd !== old.kd || o.km !== old.km || o.kt !== old.kt || o.kw !== old.kw || o.kr !== old.kr, o.sys === 'khatm' && old.sys !== 'khatm', o.sys === 'khatm' ? v['ks'] : '');
+      o.kd !== old.kd || o.km !== old.km || split(o) !== split(old) || o.kw !== old.kw || o.kr !== old.kr, o.sys === 'khatm' && old.sys !== 'khatm', o.sys === 'khatm' ? v['ks'] : '');
     const t = restart(st.t, old.td || 1, o.td !== old.td || o.tm !== old.tm, !!o.tl && !old.tl, o.tl ? v['ts'] : '');
     if (kh) ch.kh = kh;
     if (t) ch.t = t;
