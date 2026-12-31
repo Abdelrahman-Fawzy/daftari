@@ -12,9 +12,9 @@ const plainYear = (y: number) => y.toLocaleString('ar-EG', { useGrouping: false 
   host: { style: 'display:contents' },
   template: `
     <div class="dph">
-      <button type="button" class="dpn" aria-label="اللي قبله" (click)="move(-1)">›</button>
+      <button type="button" class="dpn" aria-label="اللي قبله" (click)="move(-1)">‹</button>
       <button type="button" class="dpt" [disabled]="view() === 'years'" (click)="view.set(view() === 'days' ? 'months' : 'years')">{{ title() }}@if (view() !== 'years') {<i aria-hidden="true">▾</i>}</button>
-      <button type="button" class="dpn" aria-label="اللي بعده" (click)="move(1)">‹</button>
+      <button type="button" class="dpn" aria-label="اللي بعده" (click)="move(1)">›</button>
     </div>
     @switch (view()) {
       @case ('days') {

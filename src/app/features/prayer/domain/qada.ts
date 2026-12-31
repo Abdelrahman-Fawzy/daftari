@@ -40,6 +40,8 @@ export interface QadaRecord {
   per?: QadaPeriod[];
   /** the plan: days of prayers to make up every day */
   plan?: number;
+  /** the day the user starts making up, '' or missing = not chosen */
+  start?: string;
   /** prayers made up for the finished counts, so they are not taken off a new one */
   base?: Record<string, number>;
   /** the same per day, for the last days before the count started over: day -> prayer -> number */
@@ -54,7 +56,7 @@ export interface QadaRecord {
 export interface QadaFinished {
   day: string;
   n: number;
-  rec: Pick<QadaRecord, 'init' | 'per' | 'base' | 'baseOn'>;
+  rec: Pick<QadaRecord, 'init' | 'per' | 'base' | 'baseOn' | 'start'>;
 }
 
 export interface QadaInfo {
@@ -77,19 +79,27 @@ export function qadaDays(x: QadaInput): number {
   return Math.ceil(days * (1 - Math.min(x.ex, 15) / (x.from ? YEAR_DAYS.g / 12 : month)));
 }
 
-/** `doneByPrayer` = all qada ever made up, `last30` = the last 30 days, today first (for the pace). Old: qInfo */
-export function qadaInfo(q: QadaRecord, doneByPrayer: Record<string, number>, last30: PrayerDay[]): QadaInfo {
+/** Which day of making up `day` is: 1 = the start day, 0 or less = before it. */
+export const dayNumber = (start: string, day: string) => Math.round((+fromDayKey(day) - +fromDayKey(start)) / 864e5) + 1;
+
+/**
+ * `doneByPrayer` = all qada ever made up, `last30` = the last 30 days, today first (for the pace). Old: qInfo
+ * With a start day, the pace is counted from it: `dayNo` = the number of today since the start.
+ */
+export function qadaInfo(q: QadaRecord, doneByPrayer: Record<string, number>, last30: PrayerDay[], dayNo: number | null = null): QadaInfo {
   const r = PRAYERS.map(([p, n]) => {
     const periods = (q.per || []).reduce((s, x) => s + (x.ps.includes(p) ? x.days : 0), 0);
     const i = (+q.init[p] || 0) + periods, dn = Math.max(0, (doneByPrayer[p] || 0) - (q.base?.[p] || 0));
     return { p, n, i, dn, left: Math.max(0, i - dn) };
   });
   let s = 0, f = 0;
-  last30.forEach((d, i) => {
+  const recent = dayNo === null ? last30 : last30.slice(0, Math.max(0, dayNo));
+  recent.forEach((d, i) => {
     const v = Object.values(d.qd ?? {}).reduce((a, b) => a + b, 0);
     s += v;
     if (v) f = i + 1;
   });
+  if (dayNo !== null) f = recent.length;
   return { r, left: r.reduce((a, x) => a + x.left, 0), tot: r.reduce((a, x) => a + x.i, 0), pace: f ? s / f : 0 };
 }
 
@@ -99,8 +109,8 @@ export function finishQada(
 ): QadaRecord {
   const n = qadaInfo(q, doneByPrayer, []).tot;
   return {
-    ...q, init: {}, per: [], base: { ...doneByPrayer }, baseOn, open: 0,
-    fin: [...(q.fin || []), { day, n, rec: { init: q.init, per: q.per || [], base: q.base || {}, baseOn: q.baseOn || {} } }],
+    ...q, init: {}, per: [], start: '', base: { ...doneByPrayer }, baseOn, open: 0,
+    fin: [...(q.fin || []), { day, n, rec: { init: q.init, per: q.per || [], base: q.base || {}, baseOn: q.baseOn || {}, start: q.start || '' } }],
   };
 }
 
@@ -113,8 +123,8 @@ export function reopenQada(q: QadaRecord): QadaRecord {
 /** Days until the plan is finished: every day, `perDay` of each prayer still owed. */
 export const planDays = (q: QadaInfo, perDay: number) => Math.ceil(Math.max(...q.r.map((x) => x.left)) / Math.max(1, perDay));
 
-/** The day the plan ends, when it starts today. */
-export const planEnd = (q: QadaInfo, perDay: number, today: string) => toDayKey(addDays(fromDayKey(today), planDays(q, perDay) - 1));
+/** The day the plan ends, when it starts on `from`. */
+export const planEnd = (q: QadaInfo, perDay: number, from: string) => toDayKey(addDays(fromDayKey(from), planDays(q, perDay) - 1));
 
 /* ---------- wording ---------- */
 

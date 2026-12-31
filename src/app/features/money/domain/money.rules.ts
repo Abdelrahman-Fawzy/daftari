@@ -146,8 +146,13 @@ export interface MonthPlan {
   /** Days left, today included. */
   dl: number;
   free: number;
-  /** How much can be spent per day till the end of the month. */
+  /**
+   * How much can be spent per day: the month's money spread evenly over all its days,
+   * or less when the days left can't afford that. Late in the month it never grows to "all that is left today".
+   */
   perDay: number;
+  /** Days of the month when perDay is the even share, 0 when it is what is left over the days left. */
+  spread: number;
   /** Spent today (no fixed items). */
   tSp: number;
   sadGoal: number;
@@ -176,9 +181,11 @@ export function monthPlan(p: {
   const tSp = sumWhere(a, (x) => x.type === 'out' && !x.fix && x.date === toDayKey(now));
   const amount = spendingAmount(p.config, mk), left = amount ? amount - S.out : S.left;
   const free = left + (amount ? 0 : expIn) - dueOut;
-  const perDay = cur && dl ? (free + tSp) / dl : 0;
+  const daily = sumWhere(a, (x) => x.type === 'out' && !x.fix), days = daysInMonth(mk);
+  const share = (free + daily) / days, byLeft = dl ? (free + tSp) / dl : 0;
+  const perDay = cur ? Math.min(share, byLeft) : 0, spread = cur && share <= byLeft ? days : 0;
   return {
-    S, amount, left, known: !!(amount || S.inc || expIn), a, cur, expIn, dueOut, dl, free, perDay, tSp,
+    S, amount, left, known: !!(amount || S.inc || expIn), a, cur, expIn, dueOut, dl, free, perDay, spread, tSp,
     sadGoal: ((S.inc + expIn || amount) * p.config.sad) / 100,
   };
 }

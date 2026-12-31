@@ -68,13 +68,13 @@ import { QuranTilawaGroupComponent } from './tilawa-group.component';
           <div class="chips qrst"><button class="btn ghost" (click)="quran.toggleRest('r')">استراحة من المراجعة النهارده</button></div>
         }
       }
-      @if (stopped()) {
-        <div class="qg"><div class="qgh"><b>ختمة المراجعة</b><small>مفيش ختمة شغالة</small></div><div appQuranKhatmaEnd="review"></div></div>
+      @if (stopped() || planned()) {
+        <div class="qg"><div class="qgh"><b>ختمة المراجعة</b><small>{{ planned() ? 'لسه مبدأتش' : 'مفيش ختمة شغالة' }}</small></div><div appQuranKhatmaEnd="review"></div></div>
       }
       @if (missedReview().length) {
         <div class="qg qmiss"><div class="qgh"><b>أوراد مراجعة فاتتك</b><small>{{ missedReview().length === 1 ? 'ورد واحد' : ar(missedReview().length) + ' أوراد' }}</small></div>@if (full()) {<button class="btn ghost" (click)="ui.showSchedule('review')">شوفها في جدول الأوراد</button>} @else {<div [appQuranMissedWirds]="missedReview()"></div>}</div>
       }
-      @if (!groups().length && !stopped() && !NP && !q.nw) {
+      @if (!groups().length && !stopped() && !planned() && !NP && !q.nw) {
         <p class="note">لسه مفيش محفوظ تراجعه. ابدأ بالجديد أو علّم اللي إنت حافظه من <a routerLink="/quran" (click)="tabs.select('settings')">إعدادات القرآن</a>.</p>
       }
 
@@ -108,6 +108,8 @@ export class QuranTodayCardComponent {
   protected readonly groups = computed(() => this.quran.groups(this.dayKey()));
   /** No review khatma is running. */
   protected readonly stopped = computed(() => !!this.quran.stoppedKhatma('review'));
+  /** The review khatma starts on a coming day. */
+  protected readonly planned = computed(() => !!this.quran.plannedStart('review'));
   protected readonly newPlan = computed(() => this.quran.newPlan());
   protected readonly anyGroup = computed(() => this.groups().some((g) => g.pages.length || g.done));
   protected readonly anyDone = computed(() => this.groups().some((g) => g.done));

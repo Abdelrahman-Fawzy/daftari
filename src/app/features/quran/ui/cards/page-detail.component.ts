@@ -14,7 +14,7 @@ import { QuranUiState } from '../quran-ui.state';
   host: { class: 'qdet', id: 'qdet' },
   template: `
     @let x = v();
-    <div class="qdh"><button class="btn ghost" aria-label="الصفحة اللي قبلها" (click)="ui.openPage.set(max1(x.p - 1))">›</button><div><b>صفحة {{ ar(x.p) }}</b><small>{{ x.surahs }} · الجزء {{ ar(x.j) }}</small></div><button class="btn ghost" aria-label="الصفحة اللي بعدها" (click)="ui.openPage.set(minN(x.p + 1))">‹</button></div>
+    <div class="qdh"><button class="btn ghost" aria-label="الصفحة اللي قبلها" (click)="ui.openPage.set(max1(x.p - 1))">‹</button><div><b>صفحة {{ ar(x.p) }}</b><small>{{ x.surahs }} · الجزء {{ ar(x.j) }}</small></div><button class="btn ghost" aria-label="الصفحة اللي بعدها" (click)="ui.openPage.set(minN(x.p + 1))">›</button></div>
     <p class="qtx">{{ x.info }}</p>
     <div class="seg" role="radiogroup" aria-label="حالة الصفحة">@for (n of stateNames; track $index) {<button role="radio" [attr.aria-checked]="x.st === $index" [class.on]="x.st === $index" (click)="quran.markPages([x.p], $index, today())">{{ n }}</button>}</div>
     @if (x.st === 2) {

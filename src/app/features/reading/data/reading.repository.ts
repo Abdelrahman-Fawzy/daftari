@@ -4,7 +4,7 @@ import { ToastService } from '../../../core/ui/toast.service';
 import { addDays, toDayKey, todayKey } from '../../../core/utils/date.utils';
 import { uid } from '../../../core/utils/number.utils';
 import {
-  Book, BookStatus, DEFAULT_READING_CONFIG, ReadingConfig, ReadingLog, bookEta, bookPace, totalPages,
+  Book, BookStatus, DEFAULT_READING_CONFIG, ReadingConfig, ReadingLog, bookEta, bookPace, totalPages, wantList,
 } from '../domain/reading.models';
 
 /** Reads and writes books ("b-"), daily page logs ("r-<day>") and targets ("rcfg"). */
@@ -21,6 +21,9 @@ export class ReadingRepository {
 
   /** Newest first. Old: books() */
   readonly books = computed(() => this.storage.list<Book>('b-').sort((a, b) => (b.t || 0) - (a.t || 0)));
+
+  /** The books waiting to be read, in the user's order. */
+  readonly want = computed(() => wantList(this.books()));
 
   /** True when the user added any book (stats count reading only then). Old: hasB */
   readonly hasBooks = computed(() => this.books().length > 0);
@@ -106,6 +109,14 @@ export class ReadingRepository {
     if (b) this.setPage(id, (b.cur || 0) + n, dayKey);
   }
 
+  /** Swap a waiting book with the one above (-1) or below (+1). */
+  moveWant(i: number, by: -1 | 1): void {
+    const list = [...this.want()], j = i + by;
+    if (!list[i] || !list[j]) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    this.storage.putMany(list.map((b, n) => ({ ...b, ord: n + 1 })).filter((b) => this.storage.get<Book>(b.k)?.ord !== b.ord).map((b) => [b.k, b]));
+  }
+
   /** Old: bdone */
   finish(b: Book): void {
     if (b.pages && (b.cur || 0) < b.pages) this.setPage(b.k, b.pages);
@@ -150,13 +161,15 @@ export class ReadingRepository {
   /** Old: rSubmit 'book' */
   addBook(v: { title: string; author: string; pages: number; cat: string; status: BookStatus; cur?: number; finished?: string }): void {
     const st = v.status, cur = st !== 'reading' ? 0 : Math.max(0, v.pages ? Math.min(v.pages, v.cur || 0) : v.cur || 0);
+    // Once the list has an order, a new book goes to its end.
+    const last = Math.max(0, ...this.want().map((b) => b.ord || 0));
     this.storage.put('b-' + uid(), {
       title: v.title, author: v.author, pages: v.pages, cat: v.cat, status: st,
       // Pages and books read before today are not today's reading: no log, and no made-up dates.
       cur: st === 'done' ? v.pages : cur,
       started: st === 'reading' && !cur ? todayKey() : '',
       finished: st === 'done' ? v.finished || '' : '',
-      rate: 0, q: [], t: Date.now(),
+      rate: 0, q: [], t: Date.now(), ...(st === 'want' && last ? { ord: last + 1 } : {}),
     });
   }
 

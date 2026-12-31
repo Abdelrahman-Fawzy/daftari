@@ -5,7 +5,7 @@ import { MUSHAF_PAGES as QN } from '../../shared/data/quran.data';
 import { hideTabsUntil } from '../../layout/page-tabs/hide-tabs-until';
 import { PageTabsService } from '../../layout/page-tabs/page-tabs.service';
 import { QuranService } from './data/quran.service';
-import { daysText, shortDate } from './domain/mushaf';
+import { daysText, shortDate, startLabel } from './domain/mushaf';
 import { REVIEW_SYSTEMS } from './domain/quran.models';
 import { isWeak, khatmaState, reviewKhatmaLength, reviewKhatmaText } from './domain/review-plan';
 import { QuranBadgesCardComponent } from './ui/cards/badges-card.component';
@@ -43,7 +43,7 @@ import { QuranTodayCardComponent } from './ui/today/quran-today-card.component';
               <!-- old qrKhView -->
               @let K = khatim();
               <section class="card" style="grid-column:1/-1"><h2>مراجعتك <small>{{ K.desc }}</small></h2><div class="kpis">
-            <div appQuranKpi label="الختمة الحالية" [value]="K.ended ? '—' : ar(K.pos)" [unit]="K.ended ? '' : ' من ' + ar(K.N) + ' أوراد'" [sub]="K.ended ? 'مفيش ختمة شغالة' : K.behind ? 'متأخر ' + ar(K.behind) : 'ماشي في ميعادك'" [late]="!!K.behind"></div>
+            <div appQuranKpi label="الختمة الحالية" [value]="K.ended ? '—' : ar(K.pos)" [unit]="K.ended ? '' : ' من ' + ar(K.N) + ' أوراد'" [sub]="K.ended ? 'مفيش ختمة شغالة' : K.planned ? 'هتبدأ ' + K.planned : K.behind ? 'متأخر ' + ar(K.behind) : 'ماشي في ميعادك'" [late]="!!K.behind"></div>
             <div appQuranKpi label="ختمات المراجعة" [value]="ar(K.done)" [sub]="K.last ? 'آخرها ' + K.last : 'لسه في أول ختمة'"></div>
             <div appQuranKpi label="محتاجة تثبيت" [value]="ar(weak())" unit=" صفحة" [sub]="weak() ? 'شوف القايمة تحت' : 'كله تمام'"></div>
             <div appQuranKpi label="راجعت" [value]="ar(K.reviewedDays)" unit=" يوم" sub="من آخر ٣٠ يوم"></div>
@@ -128,7 +128,7 @@ export class QuranPage {
       if (q.rv && Object.keys(q.rv).length) reviewedDays++;
     }
     return {
-      N, ended: !!K.ended, pos: K.pos, behind: K.behind, done: K.n + (st.fcn || 0), desc: reviewKhatmaText(C, c), reviewedDays,
+      N, ended: !!K.ended, planned: K.planned ? startLabel(K.s, todayKey()) : '', pos: K.pos, behind: K.behind, done: K.n + (st.fcn || 0), desc: reviewKhatmaText(C, c), reviewedDays,
       last: K.h.length ? shortDate(fromDayKey(K.h[K.h.length - 1])) : '',
     };
   });

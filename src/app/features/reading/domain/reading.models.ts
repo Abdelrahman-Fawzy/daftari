@@ -32,6 +32,8 @@ export interface Book {
   q?: Quote[];
   /** Created at (ms), used for sorting */
   t?: number;
+  /** Place in "عايز أقراه" (1 = first), only after the user ordered the list */
+  ord?: number;
 }
 
 /** Pages read per book on one day. */
@@ -48,6 +50,10 @@ export interface ReadingConfig {
 export const READING_CATEGORIES = ['دين', 'سيرة وتاريخ', 'تطوير ذات', 'روايات', 'علوم', 'لغات', 'شغل', 'أخرى'];
 
 export const DEFAULT_READING_CONFIG: ReadingConfig = { daily: 10, year: 12 };
+
+/** "عايز أقراه" in the user's order; without one, as given (newest first). */
+export const wantList = (books: Book[]) =>
+  books.filter((b) => b.status === 'want').sort((a, b) => (a.ord ?? Infinity) === (b.ord ?? Infinity) ? 0 : (a.ord ?? Infinity) - (b.ord ?? Infinity));
 
 /** Total pages in one day's log. Old: rDay (on a log) */
 export const totalPages = (log: ReadingLog) => Object.values(log).reduce((a, b) => a + b, 0);

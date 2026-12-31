@@ -8,14 +8,14 @@ import {
   LINES_PER_PAGE as QL, MUSHAF_PAGES as QN, SURAH_END_PAGE, SURAH_NAMES, SURAH_START_PAGE,
 } from '../../../shared/data/quran.data';
 import {
-  afterText, daysBetween, dayLabel, divideKhatma, juzOf, juzRange, shortDateYear, linesText, memorizationOrder, pageList, pagesText, rangeFormPages,
+  afterText, daysBetween, dayLabel, divideKhatma, juzOf, juzRange, shortDateYear, startLabel, linesText, memorizationOrder, pageList, pagesText, rangeFormPages,
   SurahTail, surahTails, surahTailText,
 } from '../domain/mushaf';
 import {
   DEFAULT_CONFIG, GroupId, GroupSnapshot, KhatmaProgress, PageRecord, QuranConfig, QuranDay, QuranStatus, RATING_NAMES, REVIEW_SYSTEMS, SPLIT_NAMES,
 } from '../domain/quran.models';
 import {
-  ReviewGroup, isWeak, khatmaState, markKhatmaWird, markPreviousWird, unmarkKhatmaWird, noKhatmaOn, startKhatma, newMemorizationPlan, quranDayScore, ratePage, reviewGroups,
+  ReviewGroup, isWeak, khatmaState, markKhatmaWird, markPreviousWird, unmarkKhatmaWird, noKhatmaOn, earliestStart, restartKhatma, startKhatma, newMemorizationPlan, quranDayScore, ratePage, reviewGroups,
   reviewKhatmaDay, reviewKhatmaLength,
 } from '../domain/review-plan';
 import { Wird, WirdKind, WirdSchedule, reviewSchedule, tilawaSchedule } from '../domain/wird-schedule';
@@ -78,16 +78,43 @@ export class QuranService {
     const x = this.khatma(kind), tk = todayKey();
     if (!x) return null;
     const K = khatmaState(x.saved, x.N, tk);
-    return K.ended || K.over ? { ended: !!K.ended, n: K.n, behind: K.behind, doneToday: K.s > tk } : null;
+    return K.ended || K.over ? { ended: !!K.ended, n: K.n, behind: K.behind, min: earliestStart(x.saved, x.N, tk), from: K.ended && K.s > tk ? K.s : tk } : null;
+  }
+
+  /** The coming day the user chose for the khatma to start, or ''. */
+  plannedStart(kind: WirdKind): string {
+    const x = this.khatma(kind);
+    if (!x) return '';
+    const K = khatmaState(x.saved, x.N, todayKey());
+    return K.planned ? K.s : '';
+  }
+
+  /** "ابدأ النهارده" for a khatma planned for a coming day. */
+  startPlannedNow(kind: WirdKind): void {
+    const x = this.khatma(kind), tk = todayKey();
+    if (!x || !this.plannedStart(kind)) return;
+    const save = (o: KhatmaProgress | undefined) => this.repo.saveStatus(kind === 'review' ? { kh: o } : { t: o });
+    save(restartKhatma(x.saved, tk, tk));
+    this.toast.show('بسم الله، الختمة بدأت النهارده', () => save(x.saved));
+  }
+
+  /** What "هتبدأ إمتى؟" shows in the settings: the khatma's start, today for a new one, '' when it is finished. */
+  startDay(kind: WirdKind): string {
+    const c = this.config(), st = this.status(), tk = todayKey(), review = kind === 'review';
+    if (!c) return tk;
+    const active = review ? c.sys === 'khatm' : !!c.tl;
+    const K = khatmaState(review ? st.kh : st.t, review ? reviewKhatmaLength(this.index(), c) : c.td, tk);
+    if (K.ended || (K.over && active)) return '';
+    return K.over || (!active && !K.dn.length) ? tk : K.s;
   }
 
   /** "ابدأ ختمة جديدة" */
-  startKhatma(kind: WirdKind): void {
-    const x = this.khatma(kind), tk = todayKey(), next = x && startKhatma(x.saved, x.N, tk);
+  startKhatma(kind: WirdKind, from?: string): void {
+    const x = this.khatma(kind), tk = todayKey(), next = x && startKhatma(x.saved, x.N, tk, from || tk);
     if (!next) return;
     const save = (o: KhatmaProgress | undefined) => this.repo.saveStatus(kind === 'review' ? { kh: o } : { t: o });
     save(next);
-    this.toast.show(`بسم الله، ختمة ${kind === 'review' ? 'المراجعة' : 'التلاوة'} الجديدة تبدأ ${next.s! > tk ? 'بكره' : 'النهارده'}`, () => save(x.saved));
+    this.toast.show(`بسم الله، ختمة ${kind === 'review' ? 'المراجعة' : 'التلاوة'} الجديدة تبدأ ${startLabel(next.s!, tk)}`, () => save(x.saved));
   }
 
   /** Old qrNewPlan(c) */
@@ -632,19 +659,25 @@ export class QuranService {
   /**
    * Old 'qrcfg': saves the settings. A changed khatma restarts from today, unless it is finished
    * (then it waits for the user), and so does one turned on after its days passed.
+   * A new start day ("هتبدأ إمتى؟") starts it over on that day.
    */
   saveSettings(v: FormValues, tl: boolean): void {
     const tk = todayKey(), o = this.readForm(v, tl), old: Partial<QuranConfig> = this.config() || {}, st = this.status();
     const ch: Partial<QuranStatus> = {};
-    const restart = (x: KhatmaProgress | undefined, N: number, changed: boolean, turnedOn: boolean): KhatmaProgress | null => {
+    const restart = (x: KhatmaProgress | undefined, N: number, changed: boolean, turnedOn: boolean, from: string): KhatmaProgress | null => {
       const K = khatmaState(x, N, tk);
+      if (from && (K.ended || K.over)) {
+        const next = startKhatma(x, N, tk, from);
+        return next && (changed || turnedOn) ? { ...next, pv: undefined } : next;
+      }
+      if (from && from !== K.s) return restartKhatma(x, tk, from);
       if (!changed && !(turnedOn && K.over)) return null;
       const clean = { ...(x || {}), pos: 0, dn: [], rest: [], pg: 0, pv: undefined };
       return K.wait ? clean : { ...clean, s: tk, go: 1 };
     };
     const kh = restart(st.kh, old.sys ? reviewKhatmaLength(this.index(), old as QuranConfig) : 1,
-      o.kd !== old.kd || o.km !== old.km || o.kt !== old.kt || o.kw !== old.kw || o.kr !== old.kr, o.sys === 'khatm' && old.sys !== 'khatm');
-    const t = restart(st.t, old.td || 1, o.td !== old.td || o.tm !== old.tm, !!o.tl && !old.tl);
+      o.kd !== old.kd || o.km !== old.km || o.kt !== old.kt || o.kw !== old.kw || o.kr !== old.kr, o.sys === 'khatm' && old.sys !== 'khatm', o.sys === 'khatm' ? v['ks'] : '');
+    const t = restart(st.t, old.td || 1, o.td !== old.td || o.tm !== old.tm, !!o.tl && !old.tl, o.tl ? v['ts'] : '');
     if (kh) ch.kh = kh;
     if (t) ch.t = t;
     if (Object.keys(ch).length) this.repo.saveStatus(ch);
@@ -666,7 +699,7 @@ export class QuranService {
       if (o.sys !== 'srs' && o.sys !== 'cycle') o.sys = 'khatm';
     }
     this.repo.saveConfig({ ...o, since: tk }, true);
-    this.repo.saveStatus({ kh: { pos: 0, s: tk, n: 0, h: [] }, t: { pos: 0, pg: 0, s: tk, n: 0, h: [] }, fpp: 0, cur: null, tails: knownTails });
+    this.repo.saveStatus({ kh: restartKhatma({ n: 0, h: [] }, tk, v['ks'] || tk), t: restartKhatma({ n: 0, h: [] }, tk, v['ts'] || tk), fpp: 0, cur: null, tails: knownTails });
     if (L.size) this.markPages([...L].sort((a, b) => a - b), 2, tk);
     this.toast.show(who === 'all' ? 'ما شاء الله، ربنا يثبّتك' : 'بسم الله، يلا نبدأ');
   }

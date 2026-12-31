@@ -23,7 +23,7 @@ import { QadaRowComponent } from '../qada-row.component';
     }
     <div class="bar" style="margin:4px 0 12px" role="img" [attr.aria-label]="'خلصت ' + (pc(done(), x.tot) | arNum) + '٪'"><span [style.width.%]="pc(done(), x.tot)"></span></div>
     <div appQadaRow [dayKey]="dayKey()"></div>
-    @if (fullDay().length > 1) {
+    @if (fullDay().length > 1 && !qada.isBeforeStart(dayKey())) {
       <button class="btn" style="margin-top:10px" (click)="day.addQadaDay(dayKey(), fullDay())">قضيت يوم كامل ({{ prayers(fullDay().length) }})</button>
     }
   `,

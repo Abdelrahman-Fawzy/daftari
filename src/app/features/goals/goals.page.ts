@@ -11,7 +11,7 @@ import { GoalsPeriodCardComponent } from './ui/goals-period-card.component';
   imports: [GoalsOverviewComponent, GoalsPeriodCardComponent],
   template: `
     <div appGoalsOverview></div>
-    <div class="mhead" style="margin-top:18px"><h2>{{ title() }}</h2><button aria-label="اللي قبله" (click)="shift(-1)">›</button><button aria-label="اللي بعده" (click)="shift(1)">‹</button>@if (!isCurrent()) {<button style="font-size:14px;padding:0 12px;width:auto" (click)="view.anchor.set(now())">الحالي</button>}</div>
+    <div class="mhead" style="margin-top:18px"><h2>{{ title() }}</h2><button aria-label="اللي قبله" (click)="shift(-1)">‹</button><button aria-label="اللي بعده" (click)="shift(1)">›</button>@if (!isCurrent()) {<button style="font-size:14px;padding:0 12px;width:auto" (click)="view.anchor.set(now())">الحالي</button>}</div>
     <div class="seg" role="tablist">
       @for (p of periods; track p) {
         <button role="tab" [attr.aria-selected]="view.period() === p" [class.on]="view.period() === p" (click)="view.period.set(p)">{{ units[p] }}</button>

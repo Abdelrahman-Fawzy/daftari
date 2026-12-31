@@ -99,7 +99,7 @@ interface AutoLine { id: string; n: string; rw: string; ok: boolean; st: string;
     <h2>بتتحسب لوحدها <small>من صلاتك وقرآنك</small></h2>
     <ul class="jau">
       @for (a of lines(); track a.id) {
-        <li [class]="a.ok ? 'on' : ''"><i aria-hidden="true">{{ a.ok ? '✓' : '' }}</i><span><b>{{ a.n }}</b><small>{{ a.rw }}{{ a.st ? ' · ' + a.st : '' }}</small>@if (hasSource(a.id)) {<details [appJannahSource]="a.id"></details>}</span><a [routerLink]="'/' + a.v" [attr.aria-label]="'روح ل' + names[a.v]">‹</a></li>
+        <li [class]="a.ok ? 'on' : ''"><i aria-hidden="true">{{ a.ok ? '✓' : '' }}</i><span><b>{{ a.n }}</b><small>{{ a.rw }}{{ a.st ? ' · ' + a.st : '' }}</small>@if (hasSource(a.id)) {<details [appJannahSource]="a.id"></details>}</span><a [routerLink]="'/' + a.v" [attr.aria-label]="'روح ل' + names[a.v]">›</a></li>
       }
     </ul>
   `,

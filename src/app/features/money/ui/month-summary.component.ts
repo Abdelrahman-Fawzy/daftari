@@ -16,7 +16,7 @@ import { ZeroBadgeDirective } from '../../../shared/directives/zero-badge.direct
       <div><small>صرفت</small><span class="big">{{ ar(S().out) }}</span> {{ P().amount ? 'من ' + eg(P().amount) : 'جنيه' }}@if (P().amount) {<div class="bar"><span [style.width.%]="spentPct()" [style.background]="S().out > P().amount ? '#c2412d' : null"></span></div>}</div>
       <div><small>{{ P().left < 0 && P().amount ? 'عدّيت مبلغ الشهر بـ' : 'فاضل معاك' }}</small><span class="big" [style.color]="P().left < 0 ? 'var(--red)' : null">{{ ar(P().amount ? abs(P().left) : P().left) }}</span> جنيه@if (P().dueOut) {<br><small>منهم {{ eg(P().dueOut) }} ثابت لسه ما اتدفعش</small>}</div>
       @if (P().cur && P().known) {
-        <div><small>تقدر تصرف في اليوم</small><span class="big">{{ ar(max0(P().perDay)) }}</span> جنيه<br><small>لآخر الشهر ({{ ar(P().dl) }} يوم){{ P().dueOut ? '، بعد المصاريف الثابتة' : '' }}</small></div>
+        <div><small>تقدر تصرف في اليوم</small><span class="big">{{ ar(max0(P().perDay)) }}</span> جنيه<br><small>{{ P().spread ? 'مبلغ الشهر على ' + ar(P().spread) + ' يوم' : 'اللي فاضل على ' + ar(P().dl) + ' يوم لآخر الشهر' }}{{ P().dueOut ? '، بعد المصاريف الثابتة' : '' }}</small></div>
       }
       @if (S().inc || P().expIn) {
         <div><small>الدخل</small><span class="big">{{ ar(S().inc) }}</span> جنيه@if (P().expIn) {<br><small>ومستني {{ eg(P().expIn) }} دخل ثابت</small>}</div>

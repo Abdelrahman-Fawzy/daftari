@@ -58,6 +58,8 @@ export interface KhatmaState {
   ended?: boolean;
   /** the round's days passed with missed wirds left */
   over?: boolean;
+  /** no khatma yet: the user chose a coming day to start it (the day is `s`) */
+  planned?: boolean;
   rest: boolean;
   n: number;
   h: string[];
@@ -83,7 +85,7 @@ export function khatmaState(o: KhatmaProgress | undefined, N: number, k: string)
   const R = new Set(o.rest || []), dates: string[] = [];
   let i = 0;
   const prev = o.pv || null, ended = isEnded(o);
-  if (ended || s > k) return { s, i: 0, pos: 0, dn: [], miss: [], dates: [], behind: 0, today: true, wait: true, ended, rest: false, n: o.n || 0, h: o.h || [], prev };
+  if (ended || s > k) return { s, i: 0, pos: 0, dn: [], miss: [], dates: [], behind: 0, today: true, wait: true, ended, planned: !ended && !((o.h || []).at(-1) === k && s === dayAfter(k)), rest: false, n: o.n || 0, h: o.h || [], prev };
   for (let x = fromDayKey(s); i < N && toDayKey(x) < k; x = addDays(x, 1)) {
     const kx = toDayKey(x);
     if (R.has(kx)) continue;
@@ -97,11 +99,17 @@ export function khatmaState(o: KhatmaProgress | undefined, N: number, k: string)
   return { s, i, pos: i, dn, miss, dates, behind: miss.length, today: dn.includes(i), over, rest: R.has(k), n: o.n || 0, h: o.h || [], prev };
 }
 
-/** The user starts the next khatma: from today, or from tomorrow when the last one was finished today. */
-export function startKhatma(prev: KhatmaProgress | undefined, N: number, k: string): KhatmaProgress | null {
+/** The first day the next khatma may start on: after the finished one, or after the days of the one that passed. */
+export function earliestStart(prev: KhatmaProgress | undefined, N: number, k: string): string {
+  const K = khatmaState(prev, N, k);
+  return K.ended ? K.s : K.over ? dayAfter(K.dates[N - 1]) : '';
+}
+
+/** The user starts the next khatma on `from`: by default today, or tomorrow when the last one was finished today. */
+export function startKhatma(prev: KhatmaProgress | undefined, N: number, k: string, from = k): KhatmaProgress | null {
   const K = khatmaState(prev, N, k);
   if (!K.ended && !K.over) return null;
-  const s = K.ended && K.s > k ? K.s : k;
+  const min = earliestStart(prev, N, k), s = from < min ? min : from;
   const o: KhatmaProgress = {
     ...(prev || {}), s, dn: [], pg: 0, go: 1, rest: (prev?.rest || []).filter((x) => x >= s),
     off: withStop(prev, K.ended ? K.s : dayAfter(K.dates[N - 1]), dayAfter(s, -1)),
@@ -112,6 +120,16 @@ export function startKhatma(prev: KhatmaProgress | undefined, N: number, k: stri
     if (K.dn.length) o.pv = { d: K.dates, dn: K.dn };
     else delete o.pv;
   }
+  return o;
+}
+
+/** Starts the khatma over on day s, whatever was done in it. The days from today until then ask for nothing. */
+export function restartKhatma(prev: KhatmaProgress | undefined, k: string, s: string): KhatmaProgress {
+  const bound = s < k ? s : k;
+  const off = (prev?.off || []).filter(([a]) => a < bound).map(([a, b]): [string, string] => [a, b < bound ? b : dayAfter(bound, -1)]);
+  const o: KhatmaProgress = { ...(prev || {}), s, dn: [], pg: 0, rest: [], go: 1, off: withStop({ off }, k, dayAfter(s, -1)) };
+  delete o.pos;
+  delete o.pv;
   return o;
 }
 
@@ -392,9 +410,9 @@ export function reviewGroups(C: MemoryIndex, c: QuranConfig, st: QuranStatus, q:
   }
   if (c.sys === 'khatm' && C.mem.length) {
     const N = reviewKhatmaLength(C, c), K = khatmaState(st.kh, N, k), dk0 = done.k;
-    const dk = dk0 && (K.wait || dk0.i % N === K.i) ? dk0 : null;
-    if (K.over || (K.ended && !dk)) {
-      // No khatma is running: the day card offers to start one instead.
+    const dk = dk0 && !K.planned && (K.wait || dk0.i % N === K.i) ? dk0 : null;
+    if (K.over || K.planned || (K.ended && !dk)) {
+      // No khatma is running: the day card offers to start one, or says when it starts.
     } else if (K.wait && !dk) {
       G.push({ id: 'k', t: 'ورد المراجعة', sub: 'الختمة الجاية تبدأ بكره', pages: [], txt: 'ختمت ختمة المراجعة، ربنا يتقبّل.', i: 0, big: true, K, done: true });
     } else {

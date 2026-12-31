@@ -34,9 +34,9 @@ import { PageTabsService } from '../page-tabs/page-tabs.service';
         }
         @if (showDay()) {
           <div class="phday">
-            <button type="button" aria-label="اليوم اللي قبله" (click)="cal.previousDay()">›</button>
+            <button type="button" aria-label="اليوم اللي قبله" (click)="cal.previousDay()">‹</button>
             <button type="button" class="phtoday" [disabled]="cal.isToday()" (click)="cal.goToday()">{{ cal.isToday() ? 'النهارده' : 'ارجع للنهارده' }}</button>
-            <button type="button" aria-label="اليوم اللي بعده" [disabled]="cal.isToday()" (click)="cal.nextDay()">‹</button>
+            <button type="button" aria-label="اليوم اللي بعده" [disabled]="cal.isToday()" (click)="cal.nextDay()">›</button>
           </div>
         }
         <div appScoreRing [score]="score()"></div>
@@ -45,12 +45,12 @@ import { PageTabsService } from '../page-tabs/page-tabs.service';
     </header>
     @if (showDay()) {
       <div class="sday">
-        <button type="button" class="sdb" aria-label="اليوم اللي قبله" (click)="cal.previousDay()">›</button>
+        <button type="button" class="sdb" aria-label="اليوم اللي قبله" (click)="cal.previousDay()">‹</button>
         <button type="button" class="sdm" [attr.tabindex]="cal.isToday() ? -1 : null" (click)="cal.goToday()">
           <b>{{ cal.isToday() ? 'النهارده · ' : '' }}{{ date() }}</b>
           <small>{{ hijri() }}{{ cal.isToday() ? '' : ' · دوس ترجع للنهارده' }}</small>
         </button>
-        <button type="button" class="sdb" aria-label="اليوم اللي بعده" [disabled]="cal.isToday()" (click)="cal.nextDay()">‹</button>
+        <button type="button" class="sdb" aria-label="اليوم اللي بعده" [disabled]="cal.isToday()" (click)="cal.nextDay()">›</button>
       </div>
     }
   `,

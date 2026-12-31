@@ -1,10 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { StorageService } from '../../../core/storage/storage.service';
 import { ToastService } from '../../../core/ui/toast.service';
-import { addDays, toDayKey } from '../../../core/utils/date.utils';
+import { addDays, toDayKey, todayKey } from '../../../core/utils/date.utils';
 import { uid } from '../../../core/utils/number.utils';
-import { PrayerDay, PrayerId } from '../domain/prayer.rules';
-import { QadaCalendar, QadaInfo, QadaInput, QadaPeriod, QadaRecord, finishQada, prayersCount, qadaDays, qadaInfo, reopenQada } from '../domain/qada';
+import { PRAYERS, PrayerDay, PrayerId } from '../domain/prayer.rules';
+import { QadaCalendar, QadaInfo, QadaInput, QadaPeriod, QadaRecord, dayNumber, finishQada, prayersCount, qadaDays, qadaInfo, reopenQada } from '../domain/qada';
 
 /** Missed prayers to make up: the "qada" record + the qd counts saved on each day (old QD / qDone / qInfo). */
 @Injectable({ providedIn: 'root' })
@@ -24,6 +24,23 @@ export class QadaService {
   readonly record = computed<QadaRecord>(() => ({ init: {}, ...(this.storage.get<QadaRecord>('qada') ?? {}) }));
   readonly periods = computed(() => this.record().per ?? []);
   readonly plan = computed(() => this.record().plan || 1);
+
+  /** The chosen first day of making up, or ''. */
+  readonly start = computed(() => this.record().start || '');
+
+  /** Nothing is recorded before the start day. */
+  isBeforeStart(day: string): boolean {
+    return !!this.start() && day < this.start();
+  }
+
+  /** Today's number since the start (0 or less = not started), and what was made up since. Null without a start day. */
+  readonly sinceStart = computed(() => {
+    const start = this.start();
+    if (!start) return null;
+    const counts = this.madeUpDays().filter((d) => d >= start)
+      .map((d) => PRAYERS.reduce((n, [p]) => n + this.doneOn(d, p), 0)).filter((n) => n > 0);
+    return { day: dayNumber(start, todayKey()), days: counts.length, prayers: counts.reduce((a, b) => a + b, 0) };
+  });
 
   /** The calendar for showing what is left: the one all the periods were typed in. */
   readonly calendar = computed<QadaCalendar>(() => {
@@ -57,7 +74,7 @@ export class QadaService {
   readonly info = computed<QadaInfo>(() => {
     const last30 = Array.from({ length: 30 }, (_, i) =>
       this.storage.get<PrayerDay>('d-' + toDayKey(addDays(new Date(), -i))) ?? { p: {} });
-    return qadaInfo(this.record(), this.done(), last30);
+    return qadaInfo(this.record(), this.done(), last30, this.start() ? dayNumber(this.start(), todayKey()) : null);
   });
 
   /** Single missed prayers. Old: data-a="qinit" (change). */
@@ -105,6 +122,11 @@ export class QadaService {
     const before = this.record();
     this.save(reopenQada(before));
     this.toast.show('رجع الحساب زي ما كان', () => this.storage.put('qada', before));
+  }
+
+  /** Changing it never drops what was made up before. */
+  setStart(day: string): void {
+    this.save({ start: day });
   }
 
   setPlan(perDay: number): void {

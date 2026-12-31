@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { AddButtonComponent } from '../../../shared/components/add-button/add-button.component';
 import { RowActionsComponent } from '../../../shared/components/row-actions/row-actions.component';
 import { ArNumPipe } from '../../../shared/pipes/ar-num.pipe';
@@ -13,7 +13,15 @@ import { BookSheetComponent } from './book-sheet.component';
   template: `
     <h2>عايز أقراه <small>{{ want().length | arNum }}</small><button appAdd="كتاب عايز أقراه" (click)="books.add('want')"></button></h2><app-book-sheet #books />
     @for (b of want(); track b.k) {
-      <div class="row"><span class="t"><span data-u>{{ b.title }}</span><small><span data-u>{{ b.author || '' }}</span>{{ b.pages ? ' · ' + (b.pages | arNum) + ' صفحة' : '' }}</small></span><button class="btn ghost" (click)="repo.start(b)">ابدأ</button><app-row-actions [name]="b.title" (edit)="books.edit(b)" (remove)="repo.remove(b)" /></div>
+      <div class="row">
+        @if (want().length > 1) {
+          <span class="ordb">
+            <button type="button" [disabled]="$first" [attr.aria-label]="'طلّع ' + b.title + ' لفوق'" (click)="repo.moveWant($index, -1)">↑</button>
+            <b>{{ $index + 1 | arNum }}</b>
+            <button type="button" [disabled]="$last" [attr.aria-label]="'نزّل ' + b.title + ' لتحت'" (click)="repo.moveWant($index, 1)">↓</button>
+          </span>
+        }
+        <span class="t"><span data-u>{{ b.title }}</span><small><span data-u>{{ b.author || '' }}</span>{{ b.pages ? ' · ' + (b.pages | arNum) + ' صفحة' : '' }}</small></span><button class="btn ghost" (click)="repo.start(b)">ابدأ</button><app-row-actions [name]="b.title" (edit)="books.edit(b)" (remove)="repo.remove(b)" /></div>
     } @empty {
       <div class="empty">القايمة فاضية.</div>
     }
@@ -21,5 +29,5 @@ import { BookSheetComponent } from './book-sheet.component';
 })
 export class WantListCardComponent {
   protected readonly repo = inject(ReadingRepository);
-  protected readonly want = computed(() => this.repo.books().filter((b) => b.status === 'want'));
+  protected readonly want = this.repo.want;
 }

@@ -369,7 +369,7 @@ b,strong,th{font-weight:700}
 .gbig .btn{min-height:44px;padding:0 14px}
 @media (max-width:420px){.gbig{padding-inline-start:0}}
 /* quran */
-.qtd .qg{border-top:1px solid var(--line);padding:14px 0 6px}
+.qtd .qg{display:block;border-top:1px solid var(--line);padding:14px 0 6px}
 .qtd h2+.qg{border-top:0;padding-top:0}
 .qgh{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-bottom:6px}
 .qgh small{color:var(--mut);font-size:var(--fs-md)}
@@ -413,7 +413,7 @@ span.qch{min-height:38px}
 .qstrip i.v1{background:color-mix(in srgb,var(--teal2) 45%,transparent)}.qstrip i.v2{background:var(--teal2)}
 .qch2{width:100%;height:auto;display:block;margin:8px 0 4px;overflow:visible}
 .wbg span.qgold{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,transparent)}
-.qform .sh3{margin-top:22px}
+.qform .sh3{margin-top:22px}.qstart{align-items:end;margin-top:10px}
 .qwho{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:6px 0 10px}
 .qwho label{position:relative}.qwho input{position:absolute;opacity:0;pointer-events:none}
 .qwho span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:9px;font-weight:600;color:var(--mut);cursor:pointer;text-align:center;padding:0 6px}
@@ -618,7 +618,7 @@ form[data-f=dbpart]{display:grid;grid-template-columns:minmax(0,1fr) auto auto a
 .gdd{border-bottom:1px solid var(--line);padding:4px 0}.gdd:last-of-type{border-bottom:0}
 .gdd summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 2px;font-size:var(--fs-b);list-style:none}
 .gdd summary::-webkit-details-marker{display:none}
-.gdd summary::after{content:"‹";margin-inline-start:auto;color:var(--mut);transition:transform .2s}
+.gdd summary::after{content:"›";margin-inline-start:auto;color:var(--mut);transition:transform .2s}
 .gdd[open] summary::after{transform:rotate(-90deg)}
 .gdd summary svg{width:22px;height:22px;flex:none}
 .gdd ul{margin:0 0 12px;padding-inline-start:22px;display:grid;gap:8px;line-height:1.9;max-width:80ch}
@@ -842,6 +842,10 @@ dialog.dpk{width:min(360px,100%)}
 .ckh::after{content:"";position:absolute;left:-4px;bottom:-5px;width:10px;height:10px;border-radius:50%;background:var(--teal2)}
 @media (prefers-reduced-motion:reduce){.ckh{transition:none}}
 .ckm{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--mut);font-size:var(--fs-lg)}.ckm .chip{min-width:44px;padding:0;font-size:var(--fs-h)}
+
+/* Order of a list: up, place, down */
+.ordb{flex:none;display:grid;justify-items:center;line-height:1.3}.ordb b{font-size:var(--fs-md);color:var(--mut)}
+.ordb button{width:40px;height:32px;padding:0;border:0;border-radius:10px;background:var(--soft);color:var(--teal2);font-size:var(--fs-b);font-weight:700}.ordb button:hover:not(:disabled){background:var(--teal2);color:var(--card)}.ordb button:disabled{opacity:.35;cursor:default}
 
 /* Study reviews */
 .srh{margin:0 0 6px;padding-inline-start:22px;font-size:var(--fs-lg);line-height:1.9}.srw{color:var(--teal2);font-weight:600;white-space:nowrap}

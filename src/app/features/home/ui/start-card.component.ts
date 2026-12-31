@@ -10,7 +10,7 @@ import { stepsLabel } from '../domain/home.rules';
   host: { class: 'card stc', style: 'grid-column:1/-1' },
   imports: [RouterLink, IconComponent],
   template: `<h2>ابدأ من هنا <small>{{ label() }} وتبقى جاهز</small></h2>
-   <div class="stl">@for (s of summary.startSteps(); track s[0]) {<a class="sti" [routerLink]="'/' + s[0]"><svg [appIcon]="s[0]"></svg><span><b>{{ s[1] }}</b><small>{{ s[2] }}</small></span><i aria-hidden="true">‹</i></a>}</div>`,
+   <div class="stl">@for (s of summary.startSteps(); track s[0]) {<a class="sti" [routerLink]="'/' + s[0]"><svg [appIcon]="s[0]"></svg><span><b>{{ s[1] }}</b><small>{{ s[2] }}</small></span><i aria-hidden="true">›</i></a>}</div>`,
 })
 export class StartCardComponent {
   protected readonly summary = inject(HomeSummaryService);

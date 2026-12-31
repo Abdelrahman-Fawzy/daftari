@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { SettingsService } from '../../../core/settings/settings.service';
 import { toDayKey } from '../../../core/utils/date.utils';
-import { arNum, percent } from '../../../core/utils/number.utils';
+import { arNum, formatDuration, percent } from '../../../core/utils/number.utils';
 import { GoalsRepository } from '../../goals/goals.api';
 import { HabitsService } from '../../habits/habits.api';
 import { PRAYERS, PrayerDayService, QadaService } from '../../prayer/prayer.api';
@@ -44,14 +44,14 @@ export class HomeSummaryService {
     const h = this.habits.dayCounts(k);
     // Same filter as the day score: a task moved to a later day doesn't count today.
     const ts = (this.tasks.tasksByDay()[k] ?? []).filter((t) => t.done || !(t.t && toDayKey(new Date(t.t)) >= k));
-    const td = ts.filter((t) => t.done).length;
+    const td = ts.filter((t) => t.done).length, studied = this.study.minutesByDay()[k] || 0;
     return {
       p: arNum(prayed) + ' من ٥ صلوات',
       q: A.q != null && A.q >= 100 ? 'خلصت ورد النهارده' : 'ورد النهارده',
       h: h.total ? arNum(h.done) + ' من ' + arNum(h.total) + ' عادات' : 'مفيش عادات النهارده',
       t: ts.length ? arNum(td) + ' من ' + arNum(ts.length) + ' مهام' : 'مفيش مهام النهارده',
       r: arNum(this.reading.pagesOn(k)) + ' من ' + arNum(this.reading.config().daily) + ' صفحة',
-      s: arNum(this.study.minutesByDay()[k] || 0) + ' من ' + arNum(this.study.config().daily) + ' دقيقة',
+      s: (studied ? formatDuration(studied) : arNum(0)) + ' من ' + formatDuration(this.study.config().daily),
       w: 'المية والمشي والأكل',
     };
   });

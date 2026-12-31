@@ -22,7 +22,7 @@ interface DayColumn {
   imports: [ArNumPipe],
   host: { class: 'card' },
   template: `
-    <div class="mhead" style="margin:0 0 8px"><h2 style="font-size:20px">{{ monthName() }} <small style="font:500 14px 'IBM Plex Sans Arabic';color:var(--mut)">{{ stats().pages | arNum }} صفحة · قريت {{ stats().daysRead | arNum }} من {{ stats().past | arNum }} يوم</small></h2><button aria-label="الشهر اللي قبله" (click)="cal.previousMonth()">›</button><button aria-label="الشهر اللي بعده" (click)="cal.nextMonth()">‹</button></div>
+    <div class="mhead" style="margin:0 0 8px"><h2 style="font-size:20px">{{ monthName() }} <small style="font:500 14px 'IBM Plex Sans Arabic';color:var(--mut)">{{ stats().pages | arNum }} صفحة · قريت {{ stats().daysRead | arNum }} من {{ stats().past | arNum }} يوم</small></h2><button aria-label="الشهر اللي قبله" (click)="cal.previousMonth()">‹</button><button aria-label="الشهر اللي بعده" (click)="cal.nextMonth()">›</button></div>
     <div class="cols" role="img" aria-label="الصفحات كل يوم">@for (c of columns(); track c.key) {<div class="col" [class.fut]="c.future" [class.tod]="c.today" [class.hit]="c.hit" [title]="c.title"><i [style.height.%]="c.height"></i><small>{{ c.label }}</small></div>}</div>
     <p class="note">كل عمود يوم، وطوله عدد الصفحات. البرتقاني الأيام اللي وصلت فيها لهدفك.</p>
   `,

@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { formatDay, fromDayKey } from '../../../core/utils/date.utils';
 import { ArNumPipe } from '../../../shared/pipes/ar-num.pipe';
 import { PrayerDayService } from '../data/prayer-day.service';
 import { QadaService } from '../data/qada.service';
@@ -13,6 +14,9 @@ import { QadaService } from '../data/qada.service';
   imports: [ArNumPipe],
   template: `
     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>القضاء</b><span>فاضل {{ qada.info().left | arNum }} صلاة</span></div>
+    @if (closed()) {
+      <p class="note" style="margin:4px 0 0">القضاء هيبدأ يتسجل من {{ startText() }}.</p>
+    } @else {
     <div class="qdg">
       @for (x of owed(); track x.p) {
         <div class="qdc">
@@ -23,6 +27,7 @@ import { QadaService } from '../data/qada.service';
         </div>
       }
     </div>
+    }
   `,
 })
 export class QadaRowComponent {
@@ -30,6 +35,10 @@ export class QadaRowComponent {
   protected readonly qada = inject(QadaService);
   protected readonly day = inject(PrayerDayService);
   protected readonly owed = computed(() => this.qada.info().r.filter((x) => x.i));
+
+  /** Before the start day there is nothing to record, unless something was recorded already. */
+  protected readonly closed = computed(() => this.qada.isBeforeStart(this.dayKey()) && !this.owed().some((x) => this.doneToday(x.p)));
+  protected readonly startText = computed(() => formatDay(fromDayKey(this.qada.start())));
 
   protected doneToday(p: string): number {
     return this.qada.doneOn(this.dayKey(), p);

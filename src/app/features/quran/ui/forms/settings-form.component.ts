@@ -7,6 +7,7 @@ import { SurahTail, daysText, surahTailText, surahTails } from '../../domain/mus
 import {
   DEFAULT_CONFIG, KHATMA_DAY_CHOICES, NEW_AMOUNTS, QuranConfig, REVIEW_SYSTEMS, SPLIT_NAMES,
 } from '../../domain/quran.models';
+import { WirdKind } from '../../domain/wird-schedule';
 import { QuranRangeFieldsComponent } from './range-fields.component';
 
 /**
@@ -53,14 +54,14 @@ import { QuranRangeFieldsComponent } from './range-fields.component';
       <div class="qsys"><label><input type="radio" name="kt" value="div" [checked]="c.kt !== 'slide'"><span><b>أقسم الختمة على أيام</b><small>تختار تختم في كام يوم، وكل يوم ليه ورد مختلف لحد ما المصحف يخلص.</small></span></label><label><input type="radio" name="kt" value="slide" [checked]="c.kt === 'slide'"><span><b>التكرار (النافذة المتحركة)</b><small>كل يوم عدد أجزاء ثابت، وكل يوم يدخل جزء جديد ويخرج أقدم جزء. كل جزء بيتراجع كذا يوم ورا بعض، والختمة في شهر.</small></span></label></div>
       <div class="cfg qkdiv"><ng-container *ngTemplateOutlet="daysSel; context: { name: 'kd', v: c.kd, lab: 'أختم مراجعة كل' }" /><label class="fld"><span>التقسيم</span><select name="km"><ng-container *ngTemplateOutlet="splitOpts; context: { v: c.km }" /></select></label></div>
       <div class="cfg qkslide"><label class="fld"><span>كام جزء في اليوم</span><select name="kw">@for (x of windowSizes; track x) {<option [value]="x" [selected]="c.kw === x">{{ ar(x) }} أجزاء (كل جزء يتكرر {{ ar(x) }} أيام)</option>}</select></label></div>
-      <div class="cfg"><label class="fld"><span>تبدأ الختمة منين</span><select name="kr"><option value="0" [selected]="!c.kr">من الفاتحة</option><option value="1" [selected]="c.kr === 1">من الناس (بالعكس)</option></select></label></div></div>
+      <div class="cfg"><label class="fld"><span>تبدأ الختمة منين</span><select name="kr"><option value="0" [selected]="!c.kr">من الفاتحة</option><option value="1" [selected]="c.kr === 1">من الناس (بالعكس)</option></select></label><label class="fld"><span>هتبدأ إمتى؟</span><input type="date" name="ks" [value]="start('review')" [required]="!!start('review')"></label></div>@if (!setup()) {<p class="note">{{ startNote }}</p>}</div>
       <h3 class="sh3">إضافات للمراجعة</h3><div class="cfg"><label class="fld qf s-tri s-cycle s-khatm"><span>تثبيت الضعيف: كام صفحة في اليوم</span><input type="number" name="wk" min="0" max="40" [value]="c.wk" inputmode="numeric"></label><label class="fld"><span>تسميع عشوائي: كام صفحة في اليوم (صفر = لأ)</span><input type="number" name="rt" min="0" max="20" [value]="c.rt" inputmode="numeric"></label></div>
       <h3 class="sh3">ختمة التلاوة</h3>
       <div class="cfg"><label class="fld qcb"><input type="checkbox" name="tl" [checked]="!!c.tl"><span>عايز ختمة تلاوة غير الحفظ</span></label></div>
       <!-- shown only while the checkbox is on (.qtl in styles.css); hidden fields keep their values -->
       <div class="qtl">
       <div class="cfg"><ng-container *ngTemplateOutlet="daysSel; context: { name: 'td', v: c.td, lab: 'أختم كل' }" /><label class="fld"><span>التقسيم</span><select name="tm"><ng-container *ngTemplateOutlet="splitOpts; context: { v: c.tm }" /></select></label></div>
-      <div class="cfg"><label class="fld"><span>علّم عادة لما أخلص ورد التلاوة</span><select name="hab"><option value="">لأ</option>@for (h of habits(); track h.id) {<option [value]="h.id" [selected]="c.hab === h.id" data-u>{{ h.name }}</option>}</select></label></div>
+      <div class="cfg"><label class="fld"><span>علّم عادة لما أخلص ورد التلاوة</span><select name="hab"><option value="">لأ</option>@for (h of habits(); track h.id) {<option [value]="h.id" [selected]="c.hab === h.id" data-u>{{ h.name }}</option>}</select></label><label class="fld"><span>هتبدأ إمتى؟</span><input type="date" name="ts" [value]="start('tilawa')" [required]="!!start('tilawa')"></label></div>@if (!setup()) {<p class="note">{{ startNote }}</p>}
       </div>
       <p class="note qsplitn">«تلقائي» في التقسيم: أسبوع = تحزيب الصحابة «فمي بشوق»، و٣ أو ٥ أو ٦ أو ١٠ أو ١٥ أو ٣٠ يوم = أجزاء كاملة، وغير كده صفحات متساوية.</p>
     </ng-template>
@@ -92,6 +93,12 @@ export class QuranSettingsFormComponent {
   protected readonly windowSizes = [2, 3, 4, 5, 6, 7];
 
   protected readonly cfg = computed(() => this.config() || { ...DEFAULT_CONFIG, mode: 'hifz' as const });
+  /** The start day shown for each khatma. */
+  protected start(kind: WirdKind): string {
+    return this.quran.startDay(kind);
+  }
+  protected readonly startNote = 'لو غيّرت يوم البداية، الختمة هتبدأ من الأول من اليوم ده.';
+
   protected readonly habits = computed(() => this.settings.settings().habits);
 
   /** The usual day choices plus the saved value (old qrDaysSel list). */

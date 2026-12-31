@@ -14,8 +14,8 @@ import { QuranMissedWirdsComponent } from './missed-wirds.component';
   host: { class: 'qg', '[class.dn]': 'v().dn' },
   template: `
     @let x = v();
-    <div class="qgh"><b>ورد التلاوة</b><small>ختمة كل {{ daysText(x.N) }} · {{ x.stopped ? 'مفيش ختمة شغالة' : x.T.wait ? 'الختمة الجاية تبدأ بكره' : 'ورد ' + ar(x.T.i + 1) + ' من ' + ar(x.N) }}</small></div>
-    @if (x.stopped) {
+    <div class="qgh"><b>ورد التلاوة</b><small>ختمة كل {{ daysText(x.N) }} · {{ x.stopped ? 'مفيش ختمة شغالة' : x.T.planned ? 'لسه مبدأتش' : x.T.wait ? 'الختمة الجاية تبدأ بكره' : 'ورد ' + ar(x.T.i + 1) + ' من ' + ar(x.N) }}</small></div>
+    @if (x.stopped || x.T.planned) {
       <div appQuranKhatmaEnd="tilawa"></div>
     } @else if (x.T.wait) {
       <p class="qok">✓ ختمت النهارده، ربنا يتقبّل. الختمة الجاية تبدأ بكره.</p>
@@ -67,7 +67,7 @@ export class QuranTilawaGroupComponent {
 
   protected readonly v = computed(() => {
     const c = this.quran.config()!, k = this.dayKey(), N = c.td, D = divideKhatma(N, c.tm);
-    const t = this.quran.status().t, T = khatmaState(t, N, k), dn = !!(T.wait || T.today);
+    const t = this.quran.status().t, T = khatmaState(t, N, k), dn = !T.planned && !T.ended && !!(T.wait || T.today);
     const [a, b] = D[T.wait || T.over ? 0 : T.i], pg = (t || {}).pg || 0;
     return {
       N, T, stopped: !!(T.ended || T.over), dn, a, b, pg,

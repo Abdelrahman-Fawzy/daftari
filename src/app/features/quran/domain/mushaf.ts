@@ -2,6 +2,7 @@
  * Page / surah / juz math and the Arabic wording used by the Quran section.
  * Pure functions, no Angular.
  */
+import { fromDayKey } from '../../../core/utils/date.utils';
 import { arNum, arNum1 } from '../../../core/utils/number.utils';
 import {
   JUZ_START_PAGE, LINES_PER_PAGE, MUSHAF_PAGES, SURAH_END_PAGE, SURAH_NAMES, SURAH_START_PAGE,
@@ -31,6 +32,12 @@ export const shortDate = (d: Date) => d.toLocaleDateString('ar-EG', { day: 'nume
 export const shortDateYear = (d: Date) => d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
 /** "الخميس، ١٧ ديسمبر" (old qrDayLbl) */
 export const dayLabel = (d: Date) => d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+
+/** A start day in words: "النهارده" / "بكره" / "الخميس، ٧ يناير" */
+export const startLabel = (day: string, today: string) => {
+  const n = daysBetween(today, day);
+  return n === 0 ? 'النهارده' : n === 1 ? 'بكره' : dayLabel(fromDayKey(day));
+};
 
 /** "بكره" / "بعد ١٢ يوم" / "بعد ٣ شهر" (old qrAfter) */
 export function afterText(d: number): string {

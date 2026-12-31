@@ -11,7 +11,7 @@ import { ar1, planPosition, planWeeks, round1, shortDate, targetAt } from '../do
   host: { class: 'card' },
   template: `
     <h2>الأوزان كل أسبوع <small>اوزن نفسك آخر كل أسبوع</small></h2>
-    <div class="wkn"><button class="btn ghost" [disabled]="row().w <= 0" aria-label="الأسبوع اللي قبله" (click)="move(-1)">›</button><b>{{ row().w === 0 ? 'البداية' : 'أسبوع ' + ar(row().w) + ' من ' + ar(weeks()) }}</b><button class="btn ghost" [disabled]="row().w >= weeks()" aria-label="الأسبوع اللي بعده" (click)="move(1)">‹</button></div>
+    <div class="wkn"><button class="btn ghost" [disabled]="row().w <= 0" aria-label="الأسبوع اللي قبله" (click)="move(-1)">‹</button><b>{{ row().w === 0 ? 'البداية' : 'أسبوع ' + ar(row().w) + ' من ' + ar(weeks()) }}</b><button class="btn ghost" [disabled]="row().w >= weeks()" aria-label="الأسبوع اللي بعده" (click)="move(1)">›</button></div>
     <table class="wt"><thead><tr><th>الأسبوع</th><th>وزنك (كجم)</th><th>الفرق</th><th>المستهدف</th></tr></thead><tbody>
       <tr [class.cw]="row().current"><td>{{ row().w === 0 ? 'البداية' : 'أسبوع ' + ar(row().w) }}<small>{{ row().date }}</small></td><td><input type="number" inputmode="decimal" step="0.1" min="20" max="400" [value]="row().kg" [disabled]="row().w === 0"
         [attr.aria-label]="'وزن ' + (row().w === 0 ? 'البداية' : 'أسبوع ' + row().w)" (change)="save(row().w, $any($event.target).value)">@if (row().w > 0 && row().kg) {<button class="x" aria-label="امسح وزن الأسبوع ده" title="امسح" (click)="save(row().w, '')">×</button>}</td><td [class]="row().cls">{{ row().diff }}</td><td class="tg">{{ row().target }}</td></tr>
