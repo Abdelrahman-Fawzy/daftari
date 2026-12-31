@@ -9,6 +9,8 @@ import { TasksRepository } from '../../tasks/data/tasks.repository';
 import { GoalRowComponent } from './goal-row.component';
 import { GoalTasksComponent } from './goal-tasks.component';
 
+const areaOf = (g: Goal) => g.area || 'من غير نوع';
+
 /** The goals of the shown period, "carry over" button and the "هدف جديد" popup. Old: main card of vGoals */
 @Component({
   selector: 'section[appGoalsPeriodCard]',
@@ -19,7 +21,7 @@ import { GoalTasksComponent } from './goal-tasks.component';
     @if (goals().length) {
       <div class="bar" style="margin:-4px 0 6px"><span [style.width.%]="avg()"></span></div>
     }
-    @if (areasUsed().length > 1) {
+    @if (areasUsed().length) {
       <div class="chips gflt" role="group" aria-label="نوع الهدف">
         <button type="button" class="chip" [class.on]="!filter()" (click)="area.set('')">الكل ({{ ar(all().length) }})</button>
         @for (a of areasUsed(); track a.name) {
@@ -76,14 +78,15 @@ export class GoalsPeriodCardComponent {
 
   private readonly pk = computed(() => periodKey(this.view.period(), this.view.anchor()));
   protected readonly all = computed(() => this.repo.goalsIn(this.view.period(), this.pk()));
-  /** The types that have goals in this period, for the filter chips. */
-  protected readonly areasUsed = computed(() =>
-    AREAS.map((name) => ({ name, n: this.all().filter((g) => g.area === name).length })).filter((a) => a.n),
-  );
+  /** The types that have goals in this period, for the filter chips. Old goals may have no type, or one not in AREAS. */
+  protected readonly areasUsed = computed(() => {
+    const names = this.all().map(areaOf);
+    return [...new Set([...AREAS, ...names])].map((name) => ({ name, n: names.filter((x) => x === name).length })).filter((a) => a.n);
+  });
   protected readonly area = signal('');
   /** The chosen type, or '' when it has no goals here. */
-  protected readonly filter = computed(() => (this.areasUsed().length > 1 && this.areasUsed().some((a) => a.name === this.area()) ? this.area() : ''));
-  protected readonly goals = computed(() => this.all().filter((g) => !this.filter() || g.area === this.filter()));
+  protected readonly filter = computed(() => (this.areasUsed().some((a) => a.name === this.area()) ? this.area() : ''));
+  protected readonly goals = computed(() => this.all().filter((g) => !this.filter() || areaOf(g) === this.filter()));
   /** The goal in the edit popup. */
   protected readonly editing = signal<Goal | null>(null);
   protected readonly periods = GOAL_PERIODS;
