@@ -4,7 +4,7 @@ import { ToastService } from '../../../core/ui/toast.service';
 import { addDays, formatDay, toDayKey, todayKey } from '../../../core/utils/date.utils';
 import { arNum, uid } from '../../../core/utils/number.utils';
 import { GoalsRepository } from '../../goals/data/goals.repository';
-import { Task, TaskFields, completesGoal, groupByDate, nextRepeatDate, withRepeatDate } from '../domain/task.model';
+import { Task, TaskFields, TaskLink, completesGoal, groupByDate, linksOf, nextRepeatDate, withLinks, withRepeatDate } from '../domain/task.model';
 
 /** Reads and writes tasks ("t-" records). Ports the actions of the old tEvent / tSubmit. */
 @Injectable({ providedIn: 'root' })
@@ -18,10 +18,10 @@ export class TasksRepository {
   /** Old: tBy() */
   readonly tasksByDay = computed(() => groupByDate(this.all()));
 
-  /** Tasks linked to each goal: open ones first (by date), then the done ones, last done first. */
+  /** Tasks linked to each goal, of any period: open ones first (by date), then the done ones, last done first. */
   readonly tasksByGoal = computed(() => {
     const by: Record<string, Task[]> = {};
-    for (const t of this.all()) if (t.goal) (by[t.goal] ??= []).push(t);
+    for (const t of this.all()) for (const l of linksOf(t)) (by[l.goal] ??= []).push(t);
     for (const list of Object.values(by))
       list.sort((a, b) => +!!a.done - +!!b.done
         || (a.done ? (b.doneAt || '').localeCompare(a.doneAt || '') : (a.date || '9').localeCompare(b.date || '9')) || (a.t || 0) - (b.t || 0));
@@ -32,35 +32,50 @@ export class TasksRepository {
     return this.storage.get<Task>(k);
   }
 
+  /** The task is done: counts it in the goals it completes. Returns the links with what was done to each goal. */
+  private countIn(links: TaskLink[]): TaskLink[] {
+    return links.map((l) => {
+      const g = this.goals.get(l.goal), full = !!g?.n && completesGoal(l, g.n) && (g.cur || 0) < g.n;
+      if (full) this.goals.bump(l.goal, 1);
+      return { ...l, gb: full ? 1 : 0 };
+    });
+  }
+
+  /** Takes back what countIn() did. */
+  private countOut(links: TaskLink[]): TaskLink[] {
+    return links.map(({ gb, ...l }) => {
+      if (gb !== 0) this.goals.bump(l.goal, -1);
+      return l;
+    });
+  }
+
   /** Done / not done. A repeating task makes its next copy. Old: tToggle */
   toggle(id: string): void {
     const t = this.get(id);
     if (!t) return;
     if (!t.done) {
-      const g = t.goal ? this.goals.get(t.goal) : undefined, full = !!g && completesGoal(t, g.n);
-      const o: Task = { ...t, done: true, doneAt: todayKey(), gb: full ? 1 : 0 };
-      let msg = g && !full ? 'عاش! دي خطوة في «' + g.title + '»' : 'عاش!';
+      const links = linksOf(t), steps = links.map((l) => ({ l, g: this.goals.get(l.goal) })).filter((x) => x.g && !completesGoal(x.l, x.g.n));
+      const o: Task = withLinks({ ...t, done: true, doneAt: todayKey() }, this.countIn(links));
+      let msg = steps.length ? 'عاش! دي خطوة في ' + steps.map((x) => '«' + x.g!.title + '»').join(' و') : 'عاش!';
       if (t.rep) {
         const nid = 't-' + uid(), nd = nextRepeatDate(t);
         this.storage.put(nid, {
-          ...t, k: nid, date: toDayKey(nd), done: false, doneAt: '', gb: undefined,
+          ...withLinks(t, links), k: nid, date: toDayKey(nd), done: false, doneAt: '',
           subs: (t.subs || []).map((s) => ({ ...s, d: false })), top: '', post: 0, nx: '', t: Date.now(),
         });
         o.nx = nid;
         msg = 'عاش! والمرة الجاية ' + formatDay(nd);
       }
-      if (full) this.goals.bump(t.goal, 1);
       this.storage.put(id, o);
       this.toast.show(msg);
     } else {
-      const o: Task = { ...t, done: false, doneAt: '' };
+      const o: Task = withLinks({ ...t, done: false, doneAt: '' }, this.countOut(linksOf(t)));
       if (t.nx) {
         // Undo the next copy too, unless it was already done.
         const n = this.get(t.nx);
         if (n && !n.done) this.storage.remove(t.nx);
         o.nx = '';
       }
-      if (t.gb !== 0) this.goals.bump(t.goal, -1);
       this.storage.put(id, o);
     }
   }
@@ -127,7 +142,9 @@ export class TasksRepository {
   edit(id: string, fields: TaskFields): void {
     const x = this.get(id);
     if (!x) return;
-    this.storage.put(x.k, { ...x, ...withRepeatDate(fields) });
+    // On a done task the goals follow the new links.
+    const links = x.done ? this.countIn((this.countOut(linksOf(x)), fields.links)) : fields.links;
+    this.storage.put(x.k, withLinks({ ...x, ...withRepeatDate(fields) }, links));
     this.toast.show('اتحفظ');
   }
 

@@ -1,9 +1,20 @@
 import { addDays, fromDayKey, toDayKey } from '../../../core/utils/date.utils';
+import { GOAL_PERIODS } from '../../goals/domain/goal.model';
 
 /** A step inside a task. */
 export interface SubTask {
   x: string;
   d: boolean;
+}
+
+/** A goal the task is linked to. A task has at most one for the week, one for the month and one for the year. */
+export interface TaskLink {
+  /** Key of the goal ("g-..."). */
+  goal: string;
+  /** What finishing the task does to it: 'part' = only a step of it, 'all' = finishes it or adds one to its count. */
+  gp?: 'part' | 'all' | '';
+  /** On a done task: 1 = it changed the goal, 0 = it did not (missing on tasks done in older versions, which did). */
+  gb?: 0 | 1;
 }
 
 /** A task record, saved under "t-<id>" (same fields as the old app). */
@@ -21,12 +32,11 @@ export interface Task {
   cat?: string;
   /** Repeat: a key of REPEATS, or ''. */
   rep?: RepeatId | '';
-  /** Key of a linked goal ("g-..."). */
+  links?: TaskLink[];
+  /** Older versions had one link, saved in these: read them with linksOf(). */
   goal?: string;
-  /** What finishing it does to the goal: 'part' = only a step of it, 'all' = finishes it or adds one to its count. */
-  gp?: 'part' | 'all' | '';
-  /** On a done task: 1 = it changed the goal, 0 = it did not (missing on tasks done in older versions, which did). */
-  gb?: 0 | 1;
+  gp?: TaskLink['gp'];
+  gb?: TaskLink['gb'];
   subs?: SubTask[];
   /** Day key when it was starred as one of today's top 3. */
   top?: string;
@@ -36,6 +46,13 @@ export interface Task {
   nx?: string;
   t?: number;
 }
+
+/** The goals of a task, also when it was saved by an older version. */
+export const linksOf = (t: Partial<Task>): TaskLink[] =>
+  t.links ?? (t.goal ? [{ goal: t.goal, gp: t.gp, gb: t.gb }] : []);
+
+/** The task with these links, without the fields of the older versions. */
+export const withLinks = <T extends Partial<Task>>(t: T, links: TaskLink[]): T => ({ ...t, links, goal: undefined, gp: undefined, gb: undefined });
 
 export type RepeatId = 'd' | 'wd' | 'w' | 'm';
 
@@ -106,7 +123,7 @@ export function groupTasks(ts: Task[], now = new Date()): TaskGroup[] {
 }
 
 /** The editable fields of the big task form (new / edit). */
-export type TaskFields = Pick<Task, 'title' | 'date' | 'time' | 'pr' | 'cat' | 'rep' | 'goal' | 'gp'>;
+export type TaskFields = Pick<Task, 'title' | 'date' | 'time' | 'pr' | 'cat' | 'rep'> & { links: TaskLink[] };
 
 /** Read and clean the big task form. Old: fields() in tSubmit */
 export function readTaskFields(v: FormData): TaskFields {
@@ -119,8 +136,7 @@ export function readTaskFields(v: FormData): TaskFields {
     pr: Math.max(0, Math.min(2, parseInt(s('pr')) || 0)),
     cat: s('cat'),
     rep: rep in REPEATS ? (rep as RepeatId) : '',
-    goal: s('goal'),
-    gp: s('gp') === 'part' || s('gp') === 'all' ? (s('gp') as 'part' | 'all') : '',
+    links: GOAL_PERIODS.filter((p) => s('goal-' + p)).map((p) => ({ goal: s('goal-' + p), gp: s('gp-' + p) === 'all' ? 'all' : 'part' })),
   };
 }
 
@@ -128,7 +144,7 @@ export function readTaskFields(v: FormData): TaskFields {
  * Does finishing the task finish (or count one for) a goal of `n`?
  * A goal without a count is usually bigger than one task, so there the task is a step unless the user says so.
  */
-export const completesGoal = (t: Pick<Task, 'gp'>, n: number | undefined) => (t.gp ? t.gp === 'all' : (n || 0) > 1);
+export const completesGoal = (t: Pick<TaskLink, 'gp'>, n: number | undefined) => (t.gp ? t.gp === 'all' : (n || 0) > 1);
 
 /** A repeating task needs a start day: today when left empty. Old: tSubmit */
 export function withRepeatDate(o: TaskFields): TaskFields {

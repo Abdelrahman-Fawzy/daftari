@@ -3,6 +3,7 @@ import { StorageService } from '../../../core/storage/storage.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import { fromDayKey } from '../../../core/utils/date.utils';
 import { uid } from '../../../core/utils/number.utils';
+import { Task, linksOf, withLinks } from '../../tasks/domain/task.model';
 import { Goal, GoalPeriod, goalOf, goalProgress, goalsOfPeriod, periodKey } from '../domain/goal.model';
 
 /** Reads and writes goals ("g-" records). All reads are signal-based, so templates update by themselves. */
@@ -77,15 +78,18 @@ export class GoalsRepository {
   /** Copy what is left of last period's unfinished goals into this period, with their open tasks. Old: data-a="gcarry" */
   carryOver(p: GoalPeriod, pk: string, previous: Goal[]): void {
     const t = Date.now();
-    const writes: Array<[string, object]> = [];
+    const writes: Array<[string, object]> = [], ids: Record<string, string> = {};
     previous.forEach((x, i) => {
       const left = x.n ? x.n - (x.cur || 0) : 1;
       writes.push([x.k, { ...x, moved: true }]);
       const id = 'g-' + uid() + i;
       writes.push([id, { title: x.title, area: x.area, n: left, cur: 0, p, pk, t: t + i }]);
-      for (const task of this.storage.list<{ k: string; goal?: string; done?: boolean }>('t-'))
-        if (task.goal === x.k && !task.done) writes.push([task.k, { ...task, goal: id }]);
+      ids[x.k] = id;
     });
+    for (const task of this.storage.list<Task>('t-')) {
+      const links = linksOf(task);
+      if (!task.done && links.some((l) => ids[l.goal])) writes.push([task.k, withLinks(task, links.map((l) => ({ ...l, goal: ids[l.goal] || l.goal })))]);
+    }
     this.storage.putMany(writes);
     this.toast.show('اتنقلوا');
   }

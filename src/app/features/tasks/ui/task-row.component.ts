@@ -5,7 +5,7 @@ import { arNum, percent } from '../../../core/utils/number.utils';
 import { GoalsRepository } from '../../goals/goals.api';
 import { TasksRepository } from '../data/tasks.repository';
 import { TasksViewState } from '../data/tasks-view.state';
-import { PRIORITIES, REPEATS, Task, readTaskFields } from '../domain/task.model';
+import { PRIORITIES, REPEATS, Task, linksOf, readTaskFields } from '../domain/task.model';
 import { TaskFieldsComponent } from './task-fields.component';
 
 /** One piece of the grey line under a task title ("فات ميعادها · ٣ م · مهم ..."). */
@@ -65,7 +65,7 @@ export class TaskRowComponent {
 
   protected readonly meta = computed<MetaPart[]>(() => {
     const t = this.task(), subs = this.subs();
-    const g = t.goal ? this.goals.get(t.goal) : undefined;
+    const goals = linksOf(t).flatMap((l) => this.goals.get(l.goal)?.title ?? []);
     const parts: Array<MetaPart | false | undefined | ''> = [
       !!t.date && t.date < todayKey() && !t.done && { text: 'فات ميعادها', cls: 'late' },
       this.showDate() && !!t.date && { text: formatDay(fromDayKey(t.date)) },
@@ -74,7 +74,7 @@ export class TaskRowComponent {
       !!t.cat && { text: t.cat },
       !!t.rep && { text: '↻ ' + REPEATS[t.rep] },
       subs.length > 0 && { text: `${arNum(this.subsDone())}/${arNum(subs.length)} خطوات` },
-      !!g && { text: '🎯 ' + g.title, user: true },
+      goals.length > 0 && { text: '🎯 ' + goals.join('، '), user: true },
       !!t.post && { text: `اتأجلت ${arNum(t.post)}` },
     ];
     return parts.filter((p): p is MetaPart => !!p);

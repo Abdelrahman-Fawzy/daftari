@@ -942,3 +942,6 @@ dialog.dpk{width:min(360px,100%)}
 @media (max-width:760px){.mhead:not(.keep):has(>h2:only-child){display:none}}
 .hgrid:has(>:only-child){grid-template-columns:minmax(0,1fr)}
 .qlog .psheet .card form{padding:6px 0 0}
+
+/* the goals of a task, in its form */
+.tgl{display:grid;gap:10px;padding:12px;border-radius:12px;background:var(--soft)}.tgl b small{display:block;font-weight:500;font-size:var(--fs-md);color:var(--mut)}.tgl .cfg{margin:0}
