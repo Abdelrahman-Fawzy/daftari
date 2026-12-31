@@ -36,7 +36,7 @@ export interface StudyLesson {
 export interface StudyPhase {
   id: string;
   n: string;
-  /** Planned hours. */
+  /** Planned hours, 2.25 = ساعتين و١٥ دقيقة. */
   h: number;
   res?: StudyResource[];
   lessons?: StudyLesson[];

@@ -806,13 +806,13 @@ section[appQadaCalculatorCard] .btn:disabled{opacity:.5;cursor:default}
 .qtails{background:var(--soft);border-radius:14px;padding:12px 14px;margin:10px 0}.qtails .note{margin:4px 0 8px}
 .qtail{border-color:var(--acc)!important}
 
-/* Date, month and time fields: a button over the hidden input, and the picker it opens */
+/* Date, month, time and duration fields: a button over the hidden input, and the picker it opens */
 .dwrap{position:relative;display:block}
 .dwrap input{position:absolute!important;inset:auto 0 0;width:100%!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none}
 .dbtn{width:100%;min-height:44px;display:flex;align-items:center;gap:8px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:var(--fs-xl);text-align:start;white-space:nowrap}
 .dbtn>span{overflow:hidden;text-overflow:ellipsis}
 .dbtn::before{content:"";flex:none;width:18px;height:18px;background:var(--teal2);-webkit-mask:var(--dpi) center/contain no-repeat;mask:var(--dpi) center/contain no-repeat;--dpi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 2.8v4M16 2.8v4'/%3E%3C/svg%3E")}
-.dbtn.time::before{--dpi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.8'/%3E%3Cpath d='M12 7v5l3.4 2'/%3E%3C/svg%3E")}
+.dbtn:is(.time,.duration)::before{--dpi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.8'/%3E%3Cpath d='M12 7v5l3.4 2'/%3E%3C/svg%3E")}
 .dbtn:hover{border-color:var(--teal2)}.dbtn:focus-visible,.dpk button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .dnone .dbtn{color:var(--mut)}.cfg .dbtn,.fld .dbtn{min-height:44px}.psheet .dbtn{min-height:46px}
 dialog.dpk{width:min(360px,100%)}
@@ -833,6 +833,7 @@ dialog.dpk{width:min(360px,100%)}
 .ckt{display:flex;align-items:center;justify-content:center;gap:16px}
 .ckd{display:flex;align-items:center;gap:6px;font:700 34px "Readex Pro",sans-serif}
 .ckd button{font:inherit;width:70px;height:58px;border:0;border-radius:14px;background:var(--soft)}.ckd button.on{background:var(--teal2);color:var(--card)}
+.ckdu{align-items:flex-start}.ckdu b{line-height:58px}.ckdu span{display:grid;justify-items:center;gap:4px}.ckdu button{width:86px}.ckdu button.zero{font-size:26px}.ckdu small{font:500 var(--fs-md) "IBM Plex Sans Arabic",sans-serif;color:var(--mut)}
 .seg.ckap{display:flex;width:auto;margin:0;flex-direction:column}.ckap button{min-width:46px}
 .ckf{position:relative;width:min(248px,100%);aspect-ratio:1;border-radius:50%;background:var(--soft);margin:4px auto}
 .ckf button{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;border:0;border-radius:50%;background:none;font-size:var(--fs-xl);padding:0}

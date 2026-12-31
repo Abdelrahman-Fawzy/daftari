@@ -10,7 +10,7 @@
  *     .pomodoro()        the running timer or undefined [pomo()]
  *     .isEmpty(k)        nothing to show for that day [sEmpty(k)]
  *
- *   formatHours(min)     "١٫٥ ساعة" / "٤٠ دقيقة" [fH]
+ *   formatHours(min)     "ساعة و٣٠ دقيقة" / "٤٠ دقيقة" [fH]
  *
  *   <section appStudyTodayCard [dayKey]="k"></section>   the home card [vStudyToday(k)]
  */

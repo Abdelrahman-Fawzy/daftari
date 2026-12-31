@@ -4,12 +4,12 @@ import { pad } from '../../../core/utils/date.utils';
 interface Mark { value: number; label: string; x: number; y: number; }
 
 /** 12 marks around the dial; the first one is at the top. */
-const marks = (value: (i: number) => number, label: (v: number) => string): Mark[] =>
+export const marks = (value: (i: number) => number, label: (v: number) => string): Mark[] =>
   [...Array(12).keys()].map((i) => {
     const angle = (i * Math.PI) / 6;
     return { value: value(i), label: label(value(i)), x: 50 + 39 * Math.sin(angle), y: 50 - 39 * Math.cos(angle) };
   });
-const ar = (n: number, digits = 1) => n.toLocaleString('ar-EG', { minimumIntegerDigits: digits });
+export const ar = (n: number, digits = 1) => n.toLocaleString('ar-EG', { minimumIntegerDigits: digits });
 
 /** A clock face: pick the hour, then the minutes, then ص or م. */
 @Component({

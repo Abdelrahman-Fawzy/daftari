@@ -6,7 +6,7 @@ import { fromDayKey } from '../../../core/utils/date.utils';
 import { arNum } from '../../../core/utils/number.utils';
 import { StudyRepository } from '../data/study.repository';
 import { StudyPhase, StudyPlan } from '../domain/study.models';
-import { formatHours, nextReview, phaseMinutes, phasePercent } from '../domain/study.rules';
+import { formatHours, nextReview, phaseMinutes, phasePercent, plannedMinutes } from '../domain/study.rules';
 import { ZeroBadgeDirective } from '../../../shared/directives/zero-badge.directive';
 
 const fD = (d: Date) => d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
@@ -20,7 +20,7 @@ const fD = (d: Date) => d.toLocaleDateString('ar-EG', { day: 'numeric', month: '
   host: { class: 'trow' },
   imports: [ZeroBadgeDirective, RowActionsComponent, SheetComponent],
   template: `
-    <div class="row"><button class="t tt" [attr.aria-expanded]="isOpen()" (click)="toggle()"><b data-u>{{ phase().n }}</b><small>{{ summary() }}</small><span class="bar"><span [style.width.%]="pct()"></span></span></button><span class="big" style="font-size:20px;margin-inline-end:auto">{{ ar(pct()) }}٪</span><app-row-actions [name]="phase().n" (edit)="form.edit({ kind: 'phase', i: 0, a: phase().n, b: phase().h || '' })" (remove)="repo.deletePhase(plan().k, phase().id)" /></div>
+    <div class="row"><button class="t tt" [attr.aria-expanded]="isOpen()" (click)="toggle()"><b data-u>{{ phase().n }}</b><small>{{ summary() }}</small><span class="bar"><span [style.width.%]="pct()"></span></span></button><span class="big" style="font-size:20px;margin-inline-end:auto">{{ ar(pct()) }}٪</span><app-row-actions [name]="phase().n" (edit)="form.edit({ kind: 'phase', i: 0, a: phase().n, b: planned(phase()) || '' })" (remove)="repo.deletePhase(plan().k, phase().id)" /></div>
     @if (isOpen()) {
       <div class="tdet" style="padding-inline-start:0">
         @if ((phase().res || []).length) {
@@ -41,7 +41,7 @@ const fD = (d: Date) => d.toLocaleDateString('ar-EG', { day: 'numeric', month: '
       @if (form.item(); as x) {
         <form class="bform" (submit)="saveEdit($event)">
           <label class="fld"><span>الاسم</span><input type="text" name="a" [value]="x.a" required maxlength="80"></label>
-          @if (x.kind === 'phase') {<label class="fld"><span>الساعات</span><input type="number" name="b" min="0" inputmode="numeric" [value]="x.b"></label>}
+          @if (x.kind === 'phase') {<label class="fld"><span>الساعات</span><input type="number" data-duration name="b" max="59940" [value]="x.b"></label>}
           @if (x.kind === 'res') {<label class="fld"><span>اللينك</span><input type="url" name="b" [value]="x.b" required dir="ltr"></label>}
           <button class="btn">احفظ</button>
         </form>
@@ -57,8 +57,9 @@ export class StudyPhaseRowComponent {
 
   protected readonly repo = inject(StudyRepository);
   protected readonly ar = arNum;
+  protected readonly planned = plannedMinutes;
 
-  /** What is being edited: the phase, or lesson / resource number i. a = name, b = hours or link. */
+  /** What is being edited: the phase, or lesson / resource number i. a = name, b = minutes or link. */
   protected readonly form = sheetState<{ kind: 'phase' | 'lesson' | 'res'; i: number; a: string; b: string | number }>();
   protected readonly titles = { phase: 'عدّل المرحلة', lesson: 'عدّل الدرس', res: 'عدّل المصدر' };
 
@@ -69,7 +70,7 @@ export class StudyPhaseRowComponent {
   protected readonly summary = computed(() => {
     const x = this.phase(), ls = x.lessons || [], ld = ls.filter((l) => l.done).length;
     const m = phaseMinutes(this.repo.sessions(), this.plan().k, x.id);
-    return `${formatHours(m)} من ${arNum(x.h || 0)} ساعة` + (ls.length ? ` · ${arNum(ld)}/${arNum(ls.length)} درس` : '');
+    return `${formatHours(m)} من ${formatHours(plannedMinutes(x))}` + (ls.length ? ` · ${arNum(ld)}/${arNum(ls.length)} درس` : '');
   });
 
   /** Each lesson with its "خلصته ... · مراجعة ..." line. */

@@ -38,7 +38,7 @@ interface WeekBar {
       }
     </div>
     <div class="cfg" style="margin-top:12px">
-      <label class="fld"><span>هدفي في اليوم (ساعات)</span><input type="number" min="0.25" step="0.25" [value]="cfg().daily / 60" (change)="repo.setConfig('daily', $any($event.target).value)"></label>
+      <label class="fld"><span>هدفي في اليوم</span><input type="number" data-duration max="1440" required [value]="cfg().daily" (change)="repo.setConfig('daily', $any($event.target).value)"></label>
       <label class="fld"><span>أيام في الأسبوع</span><input type="number" min="1" max="7" [value]="cfg().days" (change)="repo.setConfig('days', $any($event.target).value)"></label>
     </div>
   `,

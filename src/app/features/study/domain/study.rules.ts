@@ -3,7 +3,7 @@
  * Old-app names are given in the comments so they are easy to find.
  */
 import { addDays, fromDayKey, toDayKey } from '../../../core/utils/date.utils';
-import { arNum, arNum1 } from '../../../core/utils/number.utils';
+import { arNum, formatDuration } from '../../../core/utils/number.utils';
 import { LooseLesson, ReviewItem, StudyConfig, StudyLesson, StudyPhase, StudyPlan, StudySession } from './study.models';
 
 /** Old SC() defaults: 2 hours a day, 6 days a week. */
@@ -18,8 +18,8 @@ export const POMODORO_LENGTHS = [25, 50, 15];
 /** Break length after a work session, in minutes. */
 export const BREAK_MINUTES = 5;
 
-/** Minutes -> "١٫٥ ساعة" or "٤٠ دقيقة" [fH] */
-export const formatHours = (m: number) => (m >= 60 ? `${arNum1(m / 60)} ساعة` : `${arNum(m)} دقيقة`);
+/** Minutes -> "ساعة و٣٠ دقيقة" or "٤٠ دقيقة" [fH] */
+export const formatHours = formatDuration;
 
 /** Milliseconds -> "25:00" [mmss] */
 export function formatClock(ms: number): string {
@@ -51,15 +51,18 @@ export const phaseMinutes = (sessions: StudySession[], planKey: string, phaseId:
 /** [plMin] */
 export const planMinutes = (sessions: StudySession[], planKey: string) => sumMinutes(sessions.filter((s) => s.plan === planKey));
 
+/** The hours are saved as a fraction (2.25), so round them back to whole minutes. */
+export const plannedMinutes = (x: StudyPhase) => Math.round((+x.h || 0) * 60);
+
 /** Planned minutes of all phases [sTot] */
-export const planTotalMinutes = (p: StudyPlan) => (p.phases || []).reduce((a, x) => a + (+x.h || 0) * 60, 0);
+export const planTotalMinutes = (p: StudyPlan) => (p.phases || []).reduce((a, x) => a + plannedMinutes(x), 0);
 
 /**
  * Phase progress 0-100 [phPct]: the average of "hours done / planned hours"
  * and "lessons done / lessons", using whichever of the two exists.
  */
 export function phasePercent(sessions: StudySession[], planKey: string, x: StudyPhase): number {
-  const hm = (+x.h || 0) * 60, m = phaseMinutes(sessions, planKey, x.id);
+  const hm = plannedMinutes(x), m = phaseMinutes(sessions, planKey, x.id);
   const ls = x.lessons || [], ld = ls.filter((l) => l.done).length;
   const a = hm ? Math.min(100, (m / hm) * 100) : null;
   const b = ls.length ? (ld / ls.length) * 100 : null;

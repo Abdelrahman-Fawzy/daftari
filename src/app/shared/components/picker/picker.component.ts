@@ -1,12 +1,13 @@
 import { Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
 import { ClockPickerComponent } from './clock-picker.component';
 import { CalendarPickerComponent } from './calendar-picker.component';
+import { DurationPickerComponent } from './duration-picker.component';
 import { PickerService } from './picker.service';
 
 /** The popup that holds the calendar or the clock. */
 @Component({
   selector: 'app-picker',
-  imports: [CalendarPickerComponent, ClockPickerComponent],
+  imports: [CalendarPickerComponent, ClockPickerComponent, DurationPickerComponent],
   host: { style: 'display:contents' },
   template: `
     <dialog #dialog class="psheet dpk" (close)="closed()" (click)="closeOnBackdrop($event)">
@@ -15,11 +16,13 @@ import { PickerService } from './picker.service';
         <div class="dpb">
           @if (r.type === 'time') {
             <app-clock-picker [value]="r.value" (picked)="choose($event)" />
+          } @else if (r.type === 'duration') {
+            <app-duration-picker [value]="r.value" [max]="r.max" (picked)="choose($event)" />
           } @else {
             <app-calendar-picker [value]="r.value" [monthsOnly]="r.type === 'month'" [min]="r.min" [max]="r.max" (picked)="choose($event)" />
           }
           @if (r.clearable && r.value) {
-            <button type="button" class="btn ghost dpclr" (click)="choose('')">{{ r.type === 'time' ? 'من غير ساعة' : 'من غير تاريخ' }}</button>
+            <button type="button" class="btn ghost dpclr" (click)="choose('')">{{ r.type === 'time' ? 'من غير ساعة' : r.type === 'duration' ? 'من غير مدة' : 'من غير تاريخ' }}</button>
           }
         </div>
       }

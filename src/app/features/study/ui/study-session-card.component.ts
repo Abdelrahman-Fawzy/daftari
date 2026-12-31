@@ -43,7 +43,7 @@ const SHOWN = 5;
             }
           </select></label>
           <div class="cfg">
-            <label class="fld"><span>المدة (دقايق)</span><input type="number" name="min" min="1" max="1440" inputmode="numeric" required [value]="s?.min ?? ''" placeholder="90"></label>
+            <label class="fld"><span>المدة</span><input type="number" data-duration name="min" max="1440" required [value]="s?.min ?? ''"></label>
             <label class="fld"><span>اليوم</span><input type="date" name="date" [value]="s?.date ?? pomo.todayKey()" [max]="pomo.todayKey()"></label>
           </div>
           <label class="fld"><span>ملاحظة (اختياري)</span><input type="text" name="note" maxlength="140" [value]="s?.note || ''" placeholder="فهمت إيه؟ محتاج تراجع إيه؟"></label>

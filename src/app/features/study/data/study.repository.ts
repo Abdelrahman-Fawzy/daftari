@@ -45,11 +45,11 @@ export class StudyRepository {
 
   /* ---------- settings ---------- */
 
-  /** Daily goal typed in hours, days per week typed as a number [sChange 'scfg'] */
+  /** Daily goal in minutes, days per week typed as a number [sChange 'scfg'] */
   setConfig(field: 'daily' | 'days', typed: string): void {
     const x = positiveNumber(typed);
     if (!x) return;
-    this.storage.put('scfg', { ...this.config(), [field]: field === 'daily' ? Math.round(x * 60) : Math.min(7, Math.round(x)) });
+    this.storage.put('scfg', { ...this.config(), [field]: field === 'daily' ? Math.round(x) : Math.min(7, Math.round(x)) });
   }
 
   rememberPhase(value: string): void {
@@ -97,15 +97,15 @@ export class StudyRepository {
 
   /* ---------- phases ---------- */
 
-  addPhase(planKey: string, name: string, hours: string): void {
+  addPhase(planKey: string, name: string, minutes: string): void {
     const p = this.storage.get<StudyPlan>(planKey);
     if (!p) return;
-    const phase: StudyPhase = { id: 'p' + uid(), n: name.trim(), h: positiveNumber(hours), res: [], lessons: [] };
+    const phase: StudyPhase = { id: 'p' + uid(), n: name.trim(), h: positiveNumber(minutes) / 60, res: [], lessons: [] };
     this.storage.put(p.k, { ...p, phases: [...(p.phases || []), phase] });
   }
 
-  editPhase(planKey: string, phaseId: string, name: string, hours: string): void {
-    this.updatePhase(planKey, phaseId, (x) => ({ ...x, n: name.trim(), h: positiveNumber(hours) }));
+  editPhase(planKey: string, phaseId: string, name: string, minutes: string): void {
+    this.updatePhase(planKey, phaseId, (x) => ({ ...x, n: name.trim(), h: positiveNumber(minutes) / 60 }));
   }
 
   deletePhase(planKey: string, phaseId: string): void {

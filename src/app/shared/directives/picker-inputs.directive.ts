@@ -1,12 +1,14 @@
 import { Directive, ElementRef, OnDestroy, inject } from '@angular/core';
 import { formatMonth, formatTime, fromDayKey } from '../../core/utils/date.utils';
+import { formatDuration } from '../../core/utils/number.utils';
 import { PickerService, PickerType } from '../components/picker/picker.service';
 
-const EMPTY_TEXT: Record<PickerType, string> = { date: 'اختار يوم', month: 'اختار شهر', time: 'اختار الساعة' };
+const EMPTY_TEXT: Record<PickerType, string> = { date: 'اختار يوم', month: 'اختار شهر', time: 'اختار الساعة', duration: 'اختار الساعات والدقايق' };
 
 /**
  * Turns every <input type="date | month | time"> into a button that shows the value in
  * Arabic ("١٧ ديسمبر ٢٠٢٦", "٢:٣٠ م") and opens the app's own picker.
+ * <input type="number" data-duration> does the same for a length of time; its value is minutes ("٣ ساعات و١٥ دقيقة").
  * The input stays in the form, hidden: write and read it as usual ([value], (change), FormData).
  * Put it once on <main>; it handles the fields as they appear.
  */
@@ -36,13 +38,13 @@ export class PickerInputsDirective implements OnDestroy {
     // Drop wrappers whose input was removed by Angular.
     this.host.querySelectorAll('.dwrap').forEach((w) => { if (!w.querySelector('input')) w.remove(); });
     this.host
-      .querySelectorAll<HTMLInputElement>('input[type=date]:not([data-dw]),input[type=month]:not([data-dw]),input[type=time]:not([data-dw])')
+      .querySelectorAll<HTMLInputElement>('input[type=date]:not([data-dw]),input[type=month]:not([data-dw]),input[type=time]:not([data-dw]),input[data-duration]:not([data-dw])')
       .forEach((input) => this.wrap(input));
   }
 
   private wrap(input: HTMLInputElement): void {
     input.dataset['dw'] = '1';
-    const type = input.type as PickerType;
+    const type = 'duration' in input.dataset ? 'duration' : (input.type as PickerType);
     const name = input.closest('label')?.querySelector('span')?.textContent?.trim() || input.getAttribute('aria-label') || '';
 
     const wrap = document.createElement('span');
@@ -63,7 +65,7 @@ export class PickerInputsDirective implements OnDestroy {
 
     const update = () => {
       const v = input.value;
-      text.textContent = !v ? EMPTY_TEXT[type] : type === 'time' ? formatTime(v) : type === 'month' ? formatMonth(fromDayKey(v + '-01'))
+      text.textContent = !v ? EMPTY_TEXT[type] : type === 'time' ? formatTime(v) : type === 'duration' ? formatDuration(+v) : type === 'month' ? formatMonth(fromDayKey(v + '-01'))
         : fromDayKey(v).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
       button.setAttribute('aria-label', name ? `${name}: ${text.textContent}` : text.textContent!);
       wrap.classList.toggle('dnone', !v);

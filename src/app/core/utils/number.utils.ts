@@ -12,6 +12,17 @@ export const arNum = (n: number) => clearZero(Number(n).toLocaleString('ar-EG', 
 /** 1.5 -> "١٫٥", 0 -> "صفر" [arf] */
 export const arNum1 = (n: number) => clearZero(Number(n).toLocaleString('ar-EG', { maximumFractionDigits: 1 }));
 
+/** 1 "ساعة", 2 "ساعتين", 3 "٣ ساعات", 40 "٤٠ ساعة" */
+const counted = (n: number, one: string, two: string, few: string) =>
+  n === 1 ? one : n === 2 ? two : `${arNum(n)} ${n >= 3 && n <= 10 ? few : one}`;
+
+/** Minutes -> "٣ ساعات و١٥ دقيقة", "٤٠ دقيقة", 0 -> "صفر دقيقة" */
+export function formatDuration(minutes: number): string {
+  const total = Math.round(minutes), h = Math.floor(total / 60), m = total % 60;
+  const hours = counted(h, 'ساعة', 'ساعتين', 'ساعات'), rest = counted(m, 'دقيقة', 'دقيقتين', 'دقايق');
+  return !h ? rest : m ? `${hours} و${rest}` : hours;
+}
+
 /** Whole-number percentage, 0 when total is 0 [pc] */
 export const percent = (part: number, total: number) => (total ? Math.round((part / total) * 100) : 0);
 

@@ -25,7 +25,7 @@ const fDY = (d: Date) => d.toLocaleDateString('ar-EG', { day: 'numeric', month: 
   imports: [ZeroBadgeDirective, AddButtonComponent, RowActionsComponent, SheetComponent, StudyPhaseRowComponent, StudyPlanSheetComponent],
   template: `
     <h2><span data-u>{{ plan().name }}</span><span class="hact"><app-row-actions [name]="plan().name" (edit)="plans.edit(plan())" (remove)="repo.deletePlan(plan().k)" /><button appAdd="مرحلة جديدة" (click)="addingPhase.set(true)"></button></span></h2>
-    <div class="bkh"><div><small style="color:var(--mut)">{{ fH(done()) }} من {{ ar(total() / 60) }} ساعة · فاضل {{ fH(left()) }}</small></div><span class="big" style="font-size:32px">{{ ar(pct()) }}٪</span></div>
+    <div class="bkh"><div><small style="color:var(--mut)">{{ fH(done()) }} من {{ fH(total()) }} · فاضل {{ fH(left()) }}</small></div><span class="big" style="font-size:32px">{{ ar(pct()) }}٪</span></div>
     <div class="bar" style="margin:10px 0"><span [style.width.%]="pct()"></span></div>
     <p class="note" style="margin:0">{{ eta() }}</p>
     @if (need(); as n) {
@@ -41,7 +41,7 @@ const fDY = (d: Date) => d.toLocaleDateString('ar-EG', { day: 'numeric', month: 
     <app-study-plan-sheet #plans />
     <app-sheet title="مرحلة جديدة" [(open)]="addingPhase">
       @if (addingPhase()) {
-        <form class="bform" (submit)="addPhase($event)"><label class="fld"><span>اسم المرحلة</span><input type="text" name="n" required maxlength="60"></label><label class="fld"><span>الساعات</span><input type="number" name="h" min="0" inputmode="numeric"></label><button class="btn">ضيف</button></form>
+        <form class="bform" (submit)="addPhase($event)"><label class="fld"><span>اسم المرحلة</span><input type="text" name="n" required maxlength="60"></label><label class="fld"><span>الساعات</span><input type="number" data-duration name="h" max="59940"></label><button class="btn">ضيف</button></form>
       }
     </app-sheet>
   `,
